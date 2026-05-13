@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import re
+import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
-from . import db, runner
+from . import config, db, runner
 from .get_models import execute_get_models
 from .setup_envs import execute_setup_envs
 
@@ -213,6 +217,91 @@ def cmd_execute_py(args):
     rc = os.spawnve(os.P_WAIT, str(py), cmd, env)
     if rc:
         sys.exit(rc)
+
+
+def _slug(text: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]+", "_", text).strip("_") or "item"
+
+
+def _resolve_setting(label: str, settings_path: Path) -> dict:
+    rows = config.load_settings(settings_path)
+    matches = [row for row in rows if row["label"] == label]
+    if not matches:
+        print(f"unknown setting label: {label}", file=sys.stderr)
+        sys.exit(1)
+    if len(matches) > 1:
+        print(f"duplicate setting label: {label}", file=sys.stderr)
+        sys.exit(1)
+    return matches[0]
+
+
+def cmd_inspect_shape(args):
+    py = runner.env_python(args.env)
+    setting = _resolve_setting(args.setting, Path(args.settings_file))
+    model_label, model_path = runner.resolve_model_path(args.model)
+
+    timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    out_dir = Path(args.out_dir) if args.out_dir else (
+        Path("results") / "inspect" /
+        f"{timestamp}__{_slug(args.env)}__{_slug(args.setting)}__{_slug(model_label)}__id{args.id}"
+    )
+    out_dir = out_dir.resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    pythonpath = str(Path(__file__).resolve().parents[2] / "src")
+    existing = os.environ.get("PYTHONPATH")
+    if existing:
+        pythonpath = pythonpath + os.pathsep + existing
+
+    settings = setting.get("settings", {}) or {}
+    exclude = setting.get("exclude", []) or []
+    include = setting.get("include", []) or []
+    num_threads = args.num_threads if args.num_threads is not None else 1
+
+    request = {
+        "env": args.env,
+        "setting": args.setting,
+        "model": model_label,
+        "model_path": str(model_path),
+        "express_id": args.id,
+        "kernel": setting["kernel"],
+        "num_threads": num_threads,
+        "settings": settings,
+        "exclude": exclude,
+        "include": include,
+        "python": str(py),
+    }
+    (out_dir / "request.json").write_text(json.dumps(request, indent=2) + "\n")
+
+    cmd = [
+        str(py), "-m", "ifcbench.inspect_shape",
+        "--model", str(model_path),
+        "--id", str(args.id),
+        "--kernel", setting["kernel"],
+        "--num-threads", str(num_threads),
+        "--settings", json.dumps(settings),
+        "--exclude", ",".join(exclude),
+        "--include", ",".join(include),
+        "--out-dir", str(out_dir),
+    ]
+    env = {**os.environ, "PYTHONPATH": pythonpath}
+    proc = subprocess.run(cmd, env=env, capture_output=True, text=True)
+    (out_dir / "stdout.log").write_text(proc.stdout)
+    (out_dir / "stderr.log").write_text(proc.stderr)
+    result = {
+        "returncode": proc.returncode,
+        "command": cmd,
+    }
+    (out_dir / "result.json").write_text(json.dumps(result, indent=2) + "\n")
+    rc = proc.returncode
+    if rc:
+        if proc.stdout:
+            sys.stdout.write(proc.stdout)
+        if proc.stderr:
+            sys.stderr.write(proc.stderr)
+        print(f"inspect-shape failed; see {out_dir}", file=sys.stderr)
+        sys.exit(rc)
+    print(out_dir)
 
 
 def cmd_compare(args):
@@ -466,6 +555,17 @@ def main():
     sp.add_argument("script_args", nargs=argparse.REMAINDER,
                     help="arguments passed through to the script")
     sp.set_defaults(func=cmd_execute_py)
+
+    sp = sub.add_parser("inspect-shape", help="export one element's geometry artifacts from a selected env/setting")
+    sp.add_argument("--env", required=True, help="env label from envs.yaml")
+    sp.add_argument("--setting", required=True, help="setting label from settings.yaml")
+    sp.add_argument("--model", required=True, help="model path or unique substring")
+    sp.add_argument("--id", required=True, type=int, help="STEP/express ID to inspect")
+    sp.add_argument("--settings-file", default="settings.yaml")
+    sp.add_argument("--num-threads", type=int, default=None,
+                    help="override iterator thread count (default: 1 for inspect-shape)")
+    sp.add_argument("--out-dir", default=None, help="artifact output directory")
+    sp.set_defaults(func=cmd_inspect_shape)
 
     sp = sub.add_parser("compare", help="compare a baseline run against a subject run")
     sp.add_argument("--db", default="results/results.sqlite")

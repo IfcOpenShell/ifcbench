@@ -48,6 +48,29 @@ def resolve_models(model_filter: str | None) -> list[dict]:
     return sorted(items, key=lambda m: m.get("size_bytes") or 0)
 
 
+def resolve_model_path(model_ref: str) -> tuple[str, Path]:
+    """Resolve a model argument to a unique on-disk file."""
+    candidate = Path(model_ref)
+    if candidate.exists():
+        resolved = candidate.resolve()
+        try:
+            rel = resolved.relative_to(MODELS_DIR.resolve()).as_posix()
+        except ValueError:
+            rel = resolved.name
+        return rel, resolved
+
+    matches = resolve_models(model_ref)
+    if not matches:
+        raise FileNotFoundError(f"no model matched {model_ref!r}")
+    if len(matches) > 1:
+        files = ", ".join(m["file"] for m in matches[:5])
+        extra = "" if len(matches) <= 5 else f", ... ({len(matches)} matches)"
+        raise ValueError(f"model {model_ref!r} matched multiple files: {files}{extra}")
+
+    file = matches[0]["file"]
+    return file, MODELS_DIR / file
+
+
 def get_ios_version(env_label: str) -> str | None:
     py = env_python(env_label)
     try:

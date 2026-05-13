@@ -22,6 +22,10 @@ settings:
     kernel: cgal-simple
     num_threads: cpu_count
 
+  - label: manifold
+    kernel: manifold
+    num_threads: cpu_count
+
   - label: hybrid-cgal-simple-opencascade
     kernel: hybrid-cgal-simple-opencascade
     num_threads: cpu_count

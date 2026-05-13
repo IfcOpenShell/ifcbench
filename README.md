@@ -91,6 +91,28 @@ $ ifcbench compare 1 2
 $ ifcbench compare 1 2 --model foo
 ```
 
+### Inspect one shape
+
+Export one element's raw mesh, a simple viewable mesh file, and a headless
+multi-view preview from a chosen benchmark env + setting:
+
+```bash
+$ ifcbench inspect-shape --env ifcopenshell-python-313-0.8.5-linux64 \
+    --setting opencascade --model duplex --id 12345
+```
+
+Artifacts are written under `results/inspect/.../` by default:
+
+- `mesh.json` — structured raw geometry + metrics
+- `mesh.txt` — human-readable V/F/E dump
+- `mesh.obj` — simple 3D mesh for external viewers
+- `preview.svg` — headless 4-view contact sheet
+- `request.json`, `stdout.log`, `stderr.log`, `result.json` — execution diagnostics
+
+`inspect-shape` defaults to `num_threads=1` even if the selected benchmark
+setting uses `cpu_count`, because single-element debugging is easier to reason
+about and less brittle that way. Override with `--num-threads` if needed.
+
 ## SQLite schema
 
 See `src/ifcbench/db.py`. Per-element row:
