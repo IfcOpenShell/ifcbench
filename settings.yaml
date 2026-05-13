@@ -1,0 +1,46 @@
+# Each entry produces one "setting" — a (kernel x settings x num_threads)
+# cell. A setting is executed against every selected env and every selected
+# model. All elements are written to results/results.sqlite.
+#
+# Two timing modes:
+#   num_threads > 1   throughput. Per-element times are NULL; total wall
+#                     time per (run, model) is meaningful.
+#   num_threads = 1   per-element timing. Slow but attributable.
+
+settings:
+  # ----- validity sweep across kernels -----
+
+  - label: opencascade
+    kernel: opencascade
+    num_threads: cpu_count
+
+  - label: cgal
+    kernel: cgal
+    num_threads: cpu_count
+
+  - label: cgal-simple
+    kernel: cgal-simple
+    num_threads: cpu_count
+
+  - label: hybrid-cgal-simple-opencascade
+    kernel: hybrid-cgal-simple-opencascade
+    num_threads: cpu_count
+    settings:
+      use-world-coords: true
+    exclude: [IfcOpeningElement, IfcOpeningStandardCase, IfcSpace, IfcBuilding, IfcBuildingStorey]
+
+  - label: hybrid-passthrough-manifold-cgal-simple-opencascade
+    kernel: hybrid-passthrough-manifold-cgal-simple-opencascade
+    num_threads: cpu_count
+    settings:
+      use-world-coords: true
+    exclude: [IfcOpeningElement, IfcOpeningStandardCase, IfcSpace, IfcBuilding, IfcBuildingStorey]
+
+  # ----- per-element timing (single thread) -----
+
+  - label: opencascade-timed
+    kernel: opencascade
+    num_threads: 1
+    settings:
+      use-world-coords: true
+    exclude: [IfcOpeningElement, IfcOpeningStandardCase, IfcSpace, IfcBuilding, IfcBuildingStorey]
