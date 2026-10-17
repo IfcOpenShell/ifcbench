@@ -19,6 +19,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import time
@@ -50,6 +51,8 @@ def select_jobs(conn, run_id: int, detectors=DEFAULT_DETECTORS, severities=("err
         if f["detector"] not in detectors or f["severity"] not in severities:
             continue
         etype = report.error_type(f)
+        if etype == "unsupported-input":
+            continue  # schema or format this build does not read: nothing to reproduce
         if f["detector"] == "crash":
             kind = "skip" if "stage=" in (f.get("detail") or "") else "crash"
             key = (f["file"], None)
@@ -190,9 +193,10 @@ def extract_run(conn, run_id: int, setting: dict, out_dir: Path, models_prefix: 
         for job in jobs:
             if _job_key(job) in done:
                 continue
-            if limit is not None and n_new >= limit:
-                break
-            n_new += 1
+            if job["kind"] != "skip":
+                if limit is not None and n_new >= limit:
+                    break
+                n_new += 1
             source = models.get(job["file"], {})
             entry = {
                 "source_file": job["file"], "source_sha256": source.get("sha256"),
@@ -202,24 +206,36 @@ def extract_run(conn, run_id: int, setting: dict, out_dir: Path, models_prefix: 
                 "kind": job["kind"], "extract": None, "items": None, "reproduced": None, "extract_exit_kind": None,
                 "extract_error_types": [], "note": None,
             }
+            if job["kind"] == "skip":
+                entry["note"] = "file-level failure (parse / iterator setup), nothing to extract"
+                manifest.append(entry)
+                manifest_path.parent.mkdir(parents=True, exist_ok=True)
+                manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
+                continue
             log(f"  [{n_new}] {job['file']}  {job['ifc_type'] or ''} #{job['express_id'] or '-'}  {job['error_types']}")
             model_path = runner.MODELS_DIR / job["file"]
             primary = job["error_types"][0]
+            target_dir = out_dir / primary
             ids: list[int] | None = [job["express_id"]] if job["kind"] == "element" else None
-            if job["kind"] == "skip":
-                entry["note"] = "file-level failure (parse / iterator setup), nothing to extract"
-            elif job["kind"] == "crash":
-                try:
-                    ids, probes = isolate_crash(job, model_path, env_label, verifier, extra_pythonpath, tmpdir, log)
-                except RuntimeError as e:
-                    entry["note"] = f"extraction failed: {e}"
-                    manifest.append(entry)
-                    continue
-                entry["note"] = f"bisection used {probes} probe(s)"
-                if ids is None:
-                    entry["note"] += "; crash not reproducible from one product alone"
+            whole_file = False
+            if job["kind"] == "crash":
+                if not job["products"]:
+                    entry["note"] = "crashed before the product inventory (open / parse): whole file is the repro"
+                else:
+                    try:
+                        ids, probes = isolate_crash(job, model_path, env_label, verifier, extra_pythonpath, tmpdir,
+                                                    log)
+                    except RuntimeError as e:
+                        entry["note"] = f"extraction failed: {e}"
+                        manifest.append(entry)
+                        continue
+                    entry["note"] = f"bisection used {probes} probe(s)"
+                    if ids is None:
+                        entry["note"] += "; no single product crashes alone: whole file is the repro"
+                whole_file = ids is None
+            worker = None
+            copied: dict = {}
             if ids:
-                target_dir = out_dir / primary
                 target_dir.mkdir(parents=True, exist_ok=True)
                 out_path = target_dir / f"{_stem(job['file'])}--{ids[0]}.ifc"
                 try:
@@ -229,9 +245,14 @@ def extract_run(conn, run_id: int, setting: dict, out_dir: Path, models_prefix: 
                     manifest.append(entry)
                     continue
                 copied = worker["products"].get(str(ids[0]), {})
-                entry.update({"extract": str(out_path.relative_to(out_dir)), "items": copied.get("items"),
-                              "guid": entry["guid"] or copied.get("guid"), "express_id": ids[0],
-                              "ifc_type": entry["ifc_type"] or copied.get("ifc_type")})
+                entry.update({"items": copied.get("items"), "guid": entry["guid"] or copied.get("guid"),
+                              "express_id": ids[0], "ifc_type": entry["ifc_type"] or copied.get("ifc_type")})
+            elif whole_file:
+                target_dir.mkdir(parents=True, exist_ok=True)
+                out_path = target_dir / f"{_stem(job['file'])}--whole.ifc"
+                shutil.copyfile(model_path, out_path)
+            if ids or whole_file:
+                entry["extract"] = str(out_path.relative_to(out_dir))
                 result = verifier.probe(out_path)
                 new_eid = result["products"].get(entry["guid"])
                 types = sorted({report.error_type(f) for f in result["findings"]
@@ -244,10 +265,11 @@ def extract_run(conn, run_id: int, setting: dict, out_dir: Path, models_prefix: 
                 model_file = f"{models_prefix}/{entry['extract']}"
                 models[model_file] = {
                     "file": model_file, "sha256": _sha256(out_path), "size_bytes": out_path.stat().st_size,
-                    "schema": worker.get("schema"), "visibility": "private",
-                    "tags": ["extract", *job["error_types"], "reproduced" if entry["reproduced"] else "not-reproduced"],
-                    "source": f"{job['file']} #{ids[0]}", "license": source.get("license"),
-                    "notes": "items: " + ", ".join(copied.get("items") or []),
+                    "schema": worker.get("schema") if worker else source.get("schema"), "visibility": "private",
+                    "tags": ["whole-file" if whole_file else "extract", *job["error_types"],
+                             "reproduced" if entry["reproduced"] else "not-reproduced"],
+                    "source": f"{job['file']}" + (f" #{ids[0]}" if ids else ""), "license": source.get("license"),
+                    "notes": ("items: " + ", ".join(copied.get("items") or [])) if ids else (entry["note"] or ""),
                 }
             manifest.append(entry)
             manifest_path.parent.mkdir(parents=True, exist_ok=True)
