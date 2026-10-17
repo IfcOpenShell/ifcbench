@@ -313,7 +313,7 @@ function rowHtml(f) {
 }
 
 function table(list) {
-  const head = [["file","file"],["status","status"],["error types","primary"],["tags","tags"],["issue","issue"],["versions " + runs.map(r=>r.ios_version).join(" → "),""]];
+  const head = [["file","file"],["status","status"],["error types","primary"],["tags","tags"],["issue","issue"],["versions " + runs.map(r=>String(r.ios_version||"?").split(" ")[0]).join(" → "),""]];
   return `<table><thead><tr>${head.map(([l,k]) => `<th data-k="${k}" class="${k==="tags"?"hide-sm":""}">${esc(l)}${k===sortKey?(sortDir>0?" ▲":" ▼"):""}</th>`).join("")}</tr></thead><tbody>` +
     list.map(rowHtml).join("") + `</tbody></table>`;
 }
