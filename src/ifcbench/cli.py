@@ -129,7 +129,7 @@ def cmd_extract(args):
     manifest = extract.extract_run(
         conn, args.run_id, rows[0], Path(args.out_dir).expanduser(), args.models_prefix,
         [os.path.expanduser(p) for p in args.pythonpath], detectors=tuple(args.detector) or extract.DEFAULT_DETECTORS,
-        limit=args.limit,
+        limit=args.limit, per_file=args.per_file,
     )
     n = sum(1 for m in manifest if m["extract"])
     print(f"\n{len(manifest)} job(s) in manifest, {n} extract(s), "
@@ -669,6 +669,8 @@ def main():
                     help="extra PYTHONPATH entries for the worker (ifcpatch checkout); repeatable")
     sp.add_argument("--detector", action="append", default=[], help="detectors to extract (default: crash, no_geometry, mesh_invariant)")
     sp.add_argument("--limit", type=int, default=None, help="stop after this many new jobs")
+    sp.add_argument("--per-file", type=int, default=None,
+                    help="keep at most this many elements per (file, error type, IFC class)")
     sp.set_defaults(func=cmd_extract)
 
     sp = sub.add_parser("report", help="write a self-contained HTML report of a corpus across runs")

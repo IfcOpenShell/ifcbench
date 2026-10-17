@@ -29,8 +29,11 @@ NO_BODY_TYPES = {
 # Representation identifiers that are not solid geometry.
 NON_BODY_IDENTIFIERS = {
     "Axis", "FootPrint", "Annotation", "Box", "Clearance", "Profile", "Reference",
-    "CoG", "Lighting", "Surface", "Plan", "SurveyPoints", "Outline",
+    "CoG", "Lighting", "Surface", "Plan", "SurveyPoints", "Outline", "Analysis", "",
 }
+# Mesh defects on these are reported as warnings: their geometry is drawn, not built.
+LOW_PRIORITY_MESH_TYPES = {"IfcAnnotation"}
+DEGENERATE_VOLUME_M3 = 1e-9
 CRASH_KINDS = {"segfault", "abort", "timeout", "killed", "fatal"}
 
 # Tolerances for authored quantities vs mesh. IfcOpenShell's --calculate-quantities
@@ -107,7 +110,7 @@ def detect_crash(data: dict):
 
 
 def has_body(product: dict) -> bool:
-    if product["ifc_type"] in NO_BODY_TYPES:
+    if product["ifc_type"] in NO_BODY_TYPES or product["ifc_type"].startswith("IfcStructural"):
         return False
     return any(ident not in NON_BODY_IDENTIFIERS for ident in product["rep_identifiers"])
 
@@ -143,6 +146,10 @@ def detect_mesh_invariant(data: dict):
         for eid, el in elements.items():
             if not el["n_verts"]:
                 continue
+            if not el["n_tris"]:
+                yield (model_id, eid, el["ifc_type"], "mesh_invariant", "info",
+                       el["n_verts"], None, "vertices but no triangles (curve or point geometry)")
+                continue
             extent = [el["max_x"], el["max_y"], el["max_z"], el["min_x"], el["min_y"], el["min_z"]]
             if not _finite(*extent) or max(abs(v) for v in extent) > MAX_EXTENT_M:
                 yield (model_id, eid, el["ifc_type"], "mesh_invariant", "error",
@@ -154,11 +161,15 @@ def detect_mesh_invariant(data: dict):
                 yield (model_id, eid, el["ifc_type"], "mesh_invariant", "error",
                        el["surface_area"], None, "zero surface area with vertices present")
                 continue
-            if el["is_closed"] and el["volume"] is not None and el["volume"] < 0:
-                yield (model_id, eid, el["ifc_type"], "mesh_invariant", "error",
+            severity = "warn" if el["ifc_type"] in LOW_PRIORITY_MESH_TYPES else "error"
+            if el["is_closed"] and el["volume"] is not None and abs(el["volume"]) < DEGENERATE_VOLUME_M3:
+                yield (model_id, eid, el["ifc_type"], "mesh_invariant", "info",
+                       el["volume"], None, "closed mesh with zero volume (degenerate, flat)")
+            elif el["is_closed"] and el["volume"] is not None and el["volume"] < 0:
+                yield (model_id, eid, el["ifc_type"], "mesh_invariant", severity,
                        el["volume"], None, "closed mesh with negative volume (inverted winding)")
             elif el["n_flipped_edges"]:
-                yield (model_id, eid, el["ifc_type"], "mesh_invariant", "error",
+                yield (model_id, eid, el["ifc_type"], "mesh_invariant", severity,
                        el["n_flipped_edges"], 0,
                        "inconsistent face winding (edges whose two triangles disagree on orientation)")
             elif el["is_edge_manifold"] == 0:

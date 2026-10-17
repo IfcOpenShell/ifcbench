@@ -22,6 +22,7 @@ import re
 import subprocess
 import tempfile
 import time
+from collections import defaultdict
 from pathlib import Path
 
 from . import config, db, detect, report, runner
@@ -37,10 +38,13 @@ def _stem(file: str) -> str:
     return re.sub(r"[^A-Za-z0-9_.-]+", "_", name)[:80]
 
 
-def select_jobs(conn, run_id: int, detectors=DEFAULT_DETECTORS, severities=("error",)) -> list[dict]:
+def select_jobs(conn, run_id: int, detectors=DEFAULT_DETECTORS, severities=("error",),
+                per_file: int | None = None) -> list[dict]:
     """One job per (file, element) with the error types found there, plus one
     job per crashed file. Parse/iterator failures are file-level and not
-    extractable, so they are returned with kind "skip"."""
+    extractable, so they are returned with kind "skip". With `per_file`, only
+    that many elements per (file, error type, IFC class) are kept: a file
+    with thousands of identical failures only needs a couple of repros."""
     jobs: dict[tuple, dict] = {}
     for f in db.findings_for_run(conn, run_id):
         if f["detector"] not in detectors or f["severity"] not in severities:
@@ -71,7 +75,18 @@ def select_jobs(conn, run_id: int, detectors=DEFAULT_DETECTORS, severities=("err
                 if r[0] == job["express_id"]:
                     job["guid"] = r[1]
                     job["ifc_type"] = job["ifc_type"] or r[2]
-    return sorted(jobs.values(), key=lambda j: (j["file"], j["express_id"] or 0))
+    ordered = sorted(jobs.values(), key=lambda j: (j["kind"] != "crash", j["file"], j["express_id"] or 0))
+    if per_file is None:
+        return ordered
+    seen: dict[tuple, int] = defaultdict(int)
+    kept = []
+    for job in ordered:
+        key = (job["file"], job["error_types"][0], job["ifc_type"])
+        if job["kind"] == "element" and seen[key] >= per_file:
+            continue
+        seen[key] += 1
+        kept.append(job)
+    return kept
 
 
 def run_worker(env_label: str, model_path: Path, ids: list[int], out_path: Path,
@@ -158,7 +173,7 @@ def isolate_crash(job: dict, model_path: Path, env_label: str, verifier: Verifie
 
 def extract_run(conn, run_id: int, setting: dict, out_dir: Path, models_prefix: str,
                 extra_pythonpath: list[str], detectors=DEFAULT_DETECTORS, limit: int | None = None,
-                log=print) -> list[dict]:
+                per_file: int | None = None, log=print) -> list[dict]:
     info = db.get_run_info(conn, run_id)
     env_label = info["env_label"]
     manifest_path = out_dir / "MANIFEST.json"
@@ -166,7 +181,7 @@ def extract_run(conn, run_id: int, setting: dict, out_dir: Path, models_prefix: 
     done = {(m["source_file"], m.get("express_id")) for m in manifest}
     models = config.load_models(runner.REPO / "models.json")
 
-    jobs = select_jobs(conn, run_id, detectors)
+    jobs = select_jobs(conn, run_id, detectors, per_file=per_file)
     log(f"{len(jobs)} job(s) from run #{run_id} ({env_label}); {len(done)} already in {manifest_path}")
     with tempfile.TemporaryDirectory(prefix="ifcbench-extract-") as tmp:
         tmpdir = Path(tmp)
