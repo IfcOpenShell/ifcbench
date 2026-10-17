@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scan models/ and update models.json manifest.
 
-For each .ifc file:
+For each .ifc (or .ifc_, the IfcOpenShell/files timeout-prone suffix) file:
   - compute sha256
   - read schema header (IFC2X3 / IFC4 / IFC4X3 / ...)
   - record size
@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -63,8 +64,12 @@ def main():
         print(f"missing {MODELS_DIR}", file=sys.stderr)
         sys.exit(1)
 
-    files = sorted(p for p in MODELS_DIR.rglob("*")
-                   if p.is_file() and p.suffix.lower() == ".ifc")
+    files = sorted(
+        Path(root) / name
+        for root, _dirs, names in os.walk(MODELS_DIR, followlinks=True)
+        for name in names
+        if name.lower().endswith((".ifc", ".ifc_"))
+    )
     if not files:
         print("no .ifc files in models/")
         sys.exit(0)

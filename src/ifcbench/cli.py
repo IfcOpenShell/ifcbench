@@ -11,7 +11,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import config, db, runner
+from . import config, db, detect, runner
 from .get_models import execute_get_models
 from .setup_envs import execute_setup_envs
 
@@ -503,6 +503,108 @@ def cmd_compare(args):
             )
 
 
+
+def cmd_detect(args):
+    conn = db.connect(Path(args.db))
+    for run_id in (args.run_id, args.nosub_run_id):
+        if run_id and not db.run_exists(conn, run_id):
+            conn.close()
+            print(f"run_id {run_id} not found", file=sys.stderr)
+            sys.exit(1)
+    counts = detect.run_detectors(conn, args.run_id, args.nosub_run_id)
+    conn.close()
+    print(f"\nFindings for run_id {args.run_id}" +
+          (f" (subtraction pair: run {args.nosub_run_id})" if args.nosub_run_id else ""))
+    if not counts:
+        print("  none")
+    for key, n in counts.items():
+        print(f"  {key:<32} {n}")
+
+
+def cmd_findings(args):
+    conn = db.connect(Path(args.db))
+    rows = db.findings_for_run(conn, args.run_id, args.detector)
+    conn.close()
+    if args.severity:
+        rows = [r for r in rows if r["severity"] in args.severity]
+    if args.model:
+        rows = [r for r in rows if args.model in r["file"]]
+    if not rows:
+        print("no findings")
+        return
+    current = None
+    for r in rows:
+        if r["file"] != current:
+            current = r["file"]
+            print(f"\n{_header(current)}")
+        where = f"#{r['express_id']} {r['ifc_type']}" if r["express_id"] else "(file)"
+        colour = {"error": ANSI_RED, "warn": ANSI_YELLOW}.get(r["severity"], ANSI_CYAN)
+        measured = "" if r["measured"] is None else f" measured={r['measured']:.6g}"
+        expected = "" if r["expected"] is None else f" expected={r['expected']:.6g}"
+        print(f"  {_paint(r['severity'], colour):<14} {r['detector']:<20} {where:<28}{measured}{expected}")
+        print(f"      {r['detail']}")
+
+
+def cmd_evaluate(args):
+    conn = db.connect(Path(args.db))
+    if not db.run_exists(conn, args.run_id):
+        conn.close()
+        print(f"run_id {args.run_id} not found", file=sys.stderr)
+        sys.exit(1)
+    report = detect.evaluate(conn, args.run_id)
+    conn.close()
+
+    print(f"\nRecall against file-name tags for run_id {args.run_id}")
+    print(f"  {'tag':<24} {'tagged':>7} {'detected':>9} {'recall':>7}")
+    for tag, c in report["per_tag"].items():
+        recall = c["detected"] / c["tagged"] if c["tagged"] else 0.0
+        print(f"  {tag:<24} {c['tagged']:>7} {c['detected']:>9} {recall:>6.0%}")
+
+    missed = [f for f in report["per_file"] if f["tags"] and not all(f["hits"].values())]
+    print(f"\nTagged files with a missed tag ({len(missed)}):")
+    for f in missed:
+        misses = ",".join(t for t, ok in f["hits"].items() if not ok)
+        print(f"  {f['file']:<60} missed={misses:<22} fired={','.join(f['fired']) or '-'}")
+
+    if args.untagged:
+        untagged = [f for f in report["per_file"] if not f["tags"] and f["fired"]]
+        print(f"\nUntagged files with findings ({len(untagged)}):")
+        for f in untagged:
+            fired = ",".join(f"{d}/{f['severities'].get(d, '?')}" for d in f["fired"])
+            print(f"  {f['file']:<60} {fired}")
+
+
+
+def cmd_matrix(args):
+    conn = db.connect(Path(args.db))
+    report = detect.matrix(conn, args.run_id, set(args.severity) or None)
+    conn.close()
+    short = {"crash": "CRASH", "no_geometry": "nogeo", "element_error": "err", "mesh_invariant": "mesh",
+             "quantity_mismatch": "qto", "missing_subtraction": "nosub"}
+    print("\nRuns (oldest first):")
+    for r in report["runs"]:
+        print(f"  run {r['run_id']:<4} {r['env_label']}  ios={r['ios_version']}")
+    counts = {}
+    rows = []
+    for f in report["files"]:
+        kind = detect.classify_row(f["fired"])
+        counts[kind] = counts.get(kind, 0) + 1
+        if kind == "clean" and not args.all:
+            continue
+        cells = ["+".join(short.get(d, d) for d in sorted(s)) or "-" for s in f["fired"]]
+        rows.append((kind, f["file"], f["tags"], cells))
+    print("\nSummary: " + "  ".join(f"{k}={v}" for k, v in sorted(counts.items())))
+    width = max((len(r[1]) for r in rows), default=20)
+    for kind in ("regressed", "persistent", "mixed", "fixed", "clean"):
+        group = [r for r in rows if r[0] == kind]
+        if not group:
+            continue
+        print(f"\n{_header(kind)} ({len(group)})")
+        for _kind, file, tags, cells in group:
+            tag = ",".join(tags)
+            print(f"  {file:<{width}}  {tag:<20}  " + "  ".join(f"{c:<14}" for c in cells))
+
+
 def main():
     p = argparse.ArgumentParser(prog="ifcbench")
     sub = p.add_subparsers(required=True)
@@ -579,6 +681,36 @@ def main():
     sp.add_argument("--area-tol", type=float, default=1e-3)
     sp.add_argument("--volume-tol", type=float, default=1e-4)
     sp.set_defaults(func=cmd_compare)
+
+    sp = sub.add_parser("detect", help="run geometry-issue detectors over one run and store findings")
+    sp.add_argument("--db", default="results/results.sqlite")
+    sp.add_argument("--run-id", type=int, required=True)
+    sp.add_argument("--nosub-run-id", type=int, default=None,
+                    help="run of the same env/model set made with disable-opening-subtractions, "
+                         "enables the missing_subtraction detector")
+    sp.set_defaults(func=cmd_detect)
+
+    sp = sub.add_parser("findings", help="list stored findings for one run")
+    sp.add_argument("--db", default="results/results.sqlite")
+    sp.add_argument("--run-id", type=int, required=True)
+    sp.add_argument("--detector", default=None)
+    sp.add_argument("--severity", action="append", default=[], choices=["error", "warn", "info"])
+    sp.add_argument("--model", default=None, help="substring filter on the model file")
+    sp.set_defaults(func=cmd_findings)
+
+    sp = sub.add_parser("evaluate", help="score findings against IfcOpenShell/files name tags")
+    sp.add_argument("--db", default="results/results.sqlite")
+    sp.add_argument("--run-id", type=int, required=True)
+    sp.add_argument("--untagged", action="store_true", help="also list untagged files that fired")
+    sp.set_defaults(func=cmd_evaluate)
+
+    sp = sub.add_parser("matrix", help="detector matrix across runs, oldest first: fixed / persistent / regressed")
+    sp.add_argument("--db", default="results/results.sqlite")
+    sp.add_argument("--run-id", type=int, action="append", required=True, help="repeat, oldest IfcOpenShell first")
+    sp.add_argument("--severity", action="append", default=[], choices=["error", "warn", "info"],
+                    help="only count findings of these severities (default: all)")
+    sp.add_argument("--all", action="store_true", help="also list clean files")
+    sp.set_defaults(func=cmd_matrix)
 
     args = p.parse_args()
     args.func(args)

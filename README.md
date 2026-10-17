@@ -113,6 +113,38 @@ Artifacts are written under `results/inspect/.../` by default:
 setting uses `cpu_count`, because single-element debugging is easier to reason
 about and less brittle that way. Override with `--num-threads` if needed.
 
+## Detect geometry issues
+
+`ifcbench detect` turns one run (plus an optional sibling run made with
+`disable-opening-subtractions`) into a `findings` table, one row per
+suspected problem:
+
+| detector              | fires when                                                                 |
+|-----------------------|----------------------------------------------------------------------------|
+| `crash`               | the probe segfaulted, aborted, timed out, was killed, or could not open the file |
+| `no_geometry`         | a product has a Body-like representation but the iterator produced no shape |
+| `element_error`       | the iterator produced a shape but reported an error for it                 |
+| `mesh_invariant`      | inverted solid, zero area, non-finite or huge bbox (`error`); non-manifold (`warn`); open mesh (`info`) |
+| `quantity_mismatch`   | mesh volume/area disagrees with quantities authored in the file (1 % for IfcOpenShell's own `--calculate-quantities` values, 5 % for vendor `Qto_*`) |
+| `missing_subtraction` | an element with openings has the same volume with and without subtraction, or matches the authored GrossVolume instead of NetVolume |
+
+Probes run with a timeout and an address-space limit (`timeout`,
+`memory_limit_gb` per setting) so a crashing or runaway file is recorded
+instead of taking the run down.
+
+```bash
+$ ifcbench run --setting opencascade-detect --setting opencascade-nosub --env <env> --model ifcopenshell-files/
+$ ifcbench detect --run-id 1 --nosub-run-id 2
+$ ifcbench findings --run-id 1 --severity error
+$ ifcbench evaluate --run-id 1 --untagged
+```
+
+`evaluate` scores the findings against the IfcOpenShell/files naming
+convention (`1077--wall--missingSubtraction.ifc`): per-tag recall, the
+tagged files that were missed, and (with `--untagged`) files that fired
+without a tag. Symlink or copy that repo into `models/` and re-run
+`scripts/index_models.py` to use it as the ground-truth corpus.
+
 ## SQLite schema
 
 See `src/ifcbench/db.py`. Per-element row:

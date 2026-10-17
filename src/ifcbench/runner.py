@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import json
 import os
+import resource
+import signal
 import socket
 import subprocess
 import sys
@@ -16,7 +18,6 @@ import time
 from pathlib import Path
 
 from . import config, db
-
 
 REPO = Path(__file__).resolve().parent.parent.parent
 ENVS_DIR = REPO / "envs"
@@ -83,10 +84,49 @@ def get_ios_version(env_label: str) -> str | None:
         return None
 
 
+DEFAULT_TIMEOUT_S = 600
+DEFAULT_MEMORY_LIMIT_GB = 24
+
+
+def classify_exit(rc: int | None, timed_out: bool) -> str:
+    """Map a probe's exit status to a crash kind the detectors understand."""
+    if timed_out:
+        return "timeout"
+    if rc == 0:
+        return "ok"
+    if rc in (2, 3):
+        return "fatal"
+    if rc is not None and rc < 0:
+        sig = -rc
+    elif rc is not None and rc > 128:
+        sig = rc - 128
+    else:
+        return f"exit{rc}"
+    if sig == signal.SIGSEGV:
+        return "segfault"
+    if sig == signal.SIGABRT:
+        return "abort"
+    if sig == signal.SIGKILL:
+        return "killed"
+    try:
+        return signal.Signals(sig).name.lower()
+    except ValueError:
+        return f"signal{sig}"
+
+
+def _limit_memory(limit_gb: float):
+    def preexec():
+        limit = int(limit_gb * 1024 ** 3)
+        resource.setrlimit(resource.RLIMIT_AS, (limit, limit))
+    return preexec
+
+
 def run_probe(env_label: str, model_path: Path,
               kernel: str, num_threads: int, settings: dict,
               exclude: list[str], include: list[str],
-              jsonl_out: Path) -> int:
+              jsonl_out: Path, timeout_s: float | None = None,
+              memory_limit_gb: float | None = None) -> dict:
+    """Spawn one probe. Returns {"rc", "exit_kind", "exit_code", "wall_ns"}."""
     py = env_python(env_label)
     pythonpath = str(REPO / "src")
     existing = os.environ.get("PYTHONPATH")
@@ -105,8 +145,20 @@ def run_probe(env_label: str, model_path: Path,
     ]
     env = {**os.environ, "PYTHONPATH": pythonpath}
     print(f"    spawn: {env_label} -> {jsonl_out.name}")
-    proc = subprocess.run(cmd, env=env)
-    return proc.returncode
+    preexec = _limit_memory(memory_limit_gb) if memory_limit_gb else None
+    t0 = time.perf_counter_ns()
+    timed_out = False
+    try:
+        proc = subprocess.run(cmd, env=env, timeout=timeout_s, preexec_fn=preexec, check=False)
+        rc = proc.returncode
+    except subprocess.TimeoutExpired:
+        timed_out = True
+        rc = None
+    wall_ns = time.perf_counter_ns() - t0
+    kind = classify_exit(rc, timed_out)
+    if kind != "ok":
+        print(f"    probe {kind} (rc={rc}, {wall_ns / 1e9:.1f}s)")
+    return {"rc": rc, "exit_kind": kind, "exit_code": rc, "wall_ns": wall_ns}
 
 
 def execute_settings(settings_path: Path, envs_path: Path, db_path: Path,
@@ -155,6 +207,8 @@ def execute_settings(settings_path: Path, envs_path: Path, db_path: Path,
                 num_threads = os.cpu_count() or 1
             exclude = row.get("exclude", []) or []
             include = row.get("include", []) or []
+            timeout_s = row.get("timeout", DEFAULT_TIMEOUT_S)
+            memory_limit_gb = row.get("memory_limit_gb", DEFAULT_MEMORY_LIMIT_GB)
             matching_run_ids = db.find_matching_runs(
                 conn,
                 label=label,
@@ -186,6 +240,7 @@ def execute_settings(settings_path: Path, envs_path: Path, db_path: Path,
                     label=label, env_label=env_label, kernel=kernel,
                     settings=settings, num_threads=num_threads,
                     ios_version=ios_version, host=host, started_at_ns=started,
+                    exclude=exclude,
                 )
                 conn.commit()
                 print(f"\n[run #{run_id}] {label}  env={env_label}  kernel={kernel}  "
@@ -211,15 +266,14 @@ def execute_settings(settings_path: Path, envs_path: Path, db_path: Path,
                 jsonl_out = RAW_DIR / stem
 
                 print(f"  {m['file']} ({(m.get('size_bytes') or 0) / 1024 / 1024:.1f} MB)")
-                rc = run_probe(
+                exit_info = run_probe(
                     env_label, model_path, kernel, num_threads,
                     settings, exclude, include, jsonl_out,
+                    timeout_s=timeout_s, memory_limit_gb=memory_limit_gb,
                 )
-                if rc not in (0, 2, 3):
-                    print(f"    probe exited {rc} (unexpected)")
 
                 try:
-                    summary = db.ingest_jsonl(conn, run_id, model_id, jsonl_out)
+                    summary = db.ingest_jsonl(conn, run_id, model_id, jsonl_out, exit_info)
                     ec = summary.get("element_count", "?")
                     tt = summary.get("total_time_ns", 0) or 0
                     print(f"    elements={ec}  total={tt/1e9:.2f}s")

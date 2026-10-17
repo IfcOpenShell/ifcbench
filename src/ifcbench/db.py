@@ -26,7 +26,8 @@ CREATE TABLE IF NOT EXISTS runs (
     host              TEXT,
     started_at_ns     INTEGER,
     finished_at_ns    INTEGER,
-    notes             TEXT
+    notes             TEXT,
+    exclude_json      TEXT
 );
 
 CREATE INDEX IF NOT EXISTS runs_label ON runs(label);
@@ -49,6 +50,10 @@ CREATE TABLE IF NOT EXISTS model_runs (
     failure_count     INTEGER,
     fatal_stage       TEXT,
     fatal_msg         TEXT,
+    exit_kind         TEXT,
+    exit_code         INTEGER,
+    wall_ns           INTEGER,
+    last_express_id   INTEGER,
     PRIMARY KEY (run_id, model_id)
 );
 
@@ -89,7 +94,48 @@ CREATE TABLE IF NOT EXISTS elements (
 CREATE INDEX IF NOT EXISTS elements_type ON elements(ifc_type, run_id);
 CREATE INDEX IF NOT EXISTS elements_lookup ON elements(model_id, express_id);
 CREATE INDEX IF NOT EXISTS elements_hash ON elements(hash_quantised);
+
+CREATE TABLE IF NOT EXISTS products (
+    run_id            INTEGER NOT NULL,
+    model_id          INTEGER NOT NULL,
+    express_id        INTEGER NOT NULL,
+    ifc_type          TEXT,
+    guid              TEXT,
+    rep_identifiers   TEXT,
+    n_openings        INTEGER,
+    quantities_json   TEXT,
+    qto_author        TEXT,
+    PRIMARY KEY (run_id, model_id, express_id)
+) WITHOUT ROWID;
+
+CREATE TABLE IF NOT EXISTS findings (
+    finding_id        INTEGER PRIMARY KEY,
+    run_id            INTEGER NOT NULL,
+    model_id          INTEGER NOT NULL,
+    express_id        INTEGER,
+    ifc_type          TEXT,
+    detector          TEXT NOT NULL,
+    severity          TEXT NOT NULL,
+    measured          REAL,
+    expected          REAL,
+    detail            TEXT
+);
+
+CREATE INDEX IF NOT EXISTS findings_run ON findings(run_id, detector);
 """
+
+# Columns added after the first release; connect() adds them to DBs created before.
+MIGRATIONS = {
+    "model_runs": {
+        "exit_kind": "TEXT",
+        "exit_code": "INTEGER",
+        "wall_ns": "INTEGER",
+        "last_express_id": "INTEGER",
+    },
+    "runs": {
+        "exclude_json": "TEXT",
+    },
+}
 
 
 def connect(path: Path) -> sqlite3.Connection:
@@ -97,6 +143,11 @@ def connect(path: Path) -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(path, timeout=30.0)
     conn.executescript(SCHEMA)
+    for table, columns in MIGRATIONS.items():
+        existing = {row[1] for row in conn.execute(f"PRAGMA table_info({table})")}
+        for name, decl in columns.items():
+            if name not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {decl}")
     conn.commit()
     return conn
 
@@ -120,15 +171,16 @@ def upsert_model(conn, file: str, sha256: bytes | None,
 
 def insert_run(conn, *, label: str, env_label: str, kernel: str,
                settings: dict, num_threads: int, ios_version: str | None,
-               host: str | None, started_at_ns: int) -> int:
+               host: str | None, started_at_ns: int,
+               exclude: list[str] | None = None) -> int:
     settings_json = json.dumps(settings, sort_keys=True)
     cur = conn.execute(
         """INSERT INTO runs
            (label, env_label, ios_version, kernel, settings_json,
-            num_threads, host, started_at_ns)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            num_threads, host, started_at_ns, exclude_json)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (label, env_label, ios_version, kernel, settings_json,
-         num_threads, host, started_at_ns),
+         num_threads, host, started_at_ns, json.dumps(sorted(exclude or []))),
     )
     return cur.lastrowid
 
@@ -832,14 +884,19 @@ def _xyz(t):
     return (t[0], t[1], t[2]) if t else (None, None, None)
 
 
-def ingest_jsonl(conn, run_id: int, model_id: int, jsonl_path: Path) -> dict:
+def ingest_jsonl(conn, run_id: int, model_id: int, jsonl_path: Path,
+                 exit_info: dict | None = None) -> dict:
     """Parse the probe's JSONL output and insert into SQLite in one txn.
 
+    `exit_info` (from the runner) carries exit_kind/exit_code/wall_ns for
+    probes that crashed or timed out and therefore wrote no summary.
     Returns the summary record (dict) or {} if absent.
     """
     summary = {}
     fatal = None
     rows = []
+    product_rows = []
+    last_express_id = None
     init_ok = None
     init_time_ns = None
     total_time_ns = None
@@ -857,6 +914,15 @@ def ingest_jsonl(conn, run_id: int, model_id: int, jsonl_path: Path) -> dict:
                 continue
             if kind == "warn":
                 continue
+            if kind == "product":
+                product_rows.append((
+                    run_id, model_id, rec["express_id"], rec.get("ifc_type"), rec.get("guid"),
+                    json.dumps(rec.get("rep_identifiers") or []),
+                    rec.get("n_openings"),
+                    json.dumps(rec.get("quantities") or {}, sort_keys=True),
+                    rec.get("qto_author"),
+                ))
+                continue
             if kind == "summary":
                 summary = rec
                 init_ok = rec.get("init_ok")
@@ -865,6 +931,8 @@ def ingest_jsonl(conn, run_id: int, model_id: int, jsonl_path: Path) -> dict:
                 continue
             if kind != "element":
                 continue
+            if rec.get("express_id"):
+                last_express_id = rec["express_id"]
 
             bb_min = _xyz(rec.get("bbox_min"))
             bb_max = _xyz(rec.get("bbox_max"))
@@ -890,14 +958,28 @@ def ingest_jsonl(conn, run_id: int, model_id: int, jsonl_path: Path) -> dict:
                 rec.get("error"),
             ))
 
+    exit_info = exit_info or {}
+    exit_kind = exit_info.get("exit_kind")
+    if exit_kind is None:
+        exit_kind = "fatal" if fatal else ("ok" if summary else "incomplete")
+
     with conn:
         if rows:
             conn.executemany(_ELEMENT_INSERT, rows)
+        if product_rows:
+            conn.executemany(
+                """INSERT OR REPLACE INTO products
+                   (run_id, model_id, express_id, ifc_type, guid, rep_identifiers,
+                    n_openings, quantities_json, qto_author)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                product_rows,
+            )
         conn.execute(
             """INSERT OR REPLACE INTO model_runs
                (run_id, model_id, init_ok, init_time_ns, total_time_ns,
-                element_count, failure_count, fatal_stage, fatal_msg)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                element_count, failure_count, fatal_stage, fatal_msg,
+                exit_kind, exit_code, wall_ns, last_express_id)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 run_id, model_id,
                 int(init_ok) if init_ok is not None else None,
@@ -906,6 +988,38 @@ def ingest_jsonl(conn, run_id: int, model_id: int, jsonl_path: Path) -> dict:
                 summary.get("failure_count"),
                 fatal.get("stage") if fatal else None,
                 fatal.get("error") if fatal else None,
+                exit_kind, exit_info.get("exit_code"), exit_info.get("wall_ns"),
+                last_express_id,
             ),
         )
     return summary
+
+
+# ---------------------------------------------------------------- findings
+
+def replace_findings(conn, run_id: int, rows: list[tuple]) -> None:
+    """Delete the run's findings and insert `rows` of
+    (model_id, express_id, ifc_type, detector, severity, measured, expected, detail)."""
+    with conn:
+        conn.execute("DELETE FROM findings WHERE run_id = ?", (run_id,))
+        conn.executemany(
+            """INSERT INTO findings
+               (run_id, model_id, express_id, ifc_type, detector, severity, measured, expected, detail)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            [(run_id, *row) for row in rows],
+        )
+
+
+def findings_for_run(conn, run_id: int, detector: str | None = None) -> list[dict]:
+    sql = """SELECT f.finding_id, m.file, f.express_id, f.ifc_type, f.detector, f.severity,
+                    f.measured, f.expected, f.detail
+             FROM findings f JOIN models m ON m.model_id = f.model_id
+             WHERE f.run_id = ?"""
+    params: list = [run_id]
+    if detector:
+        sql += " AND f.detector = ?"
+        params.append(detector)
+    sql += " ORDER BY m.file, f.detector, f.express_id"
+    cols = ["finding_id", "file", "express_id", "ifc_type", "detector", "severity",
+            "measured", "expected", "detail"]
+    return [dict(zip(cols, row)) for row in conn.execute(sql, params)]
