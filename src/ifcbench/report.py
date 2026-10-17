@@ -41,6 +41,8 @@ ERROR_TYPES = [
     ("non-manifold", "non-manifold"),
     ("element-error", "element error"),
     ("open-mesh", "open mesh"),
+    ("iterator-failure", "iterator setup failed"),
+    ("unsupported-input", "unsupported input (schema / format)"),
 ]
 ERROR_PRIORITY = {key: i for i, (key, _) in enumerate(ERROR_TYPES)}
 
@@ -54,8 +56,12 @@ def error_type(finding: dict) -> str:
                 return key
         if "exit_kind=killed" in detail:
             return "out-of-memory"
+        if "unsupported schema" in detail or "not currently supported" in detail:
+            return "unsupported-input"
         if "stage=open_ifc" in detail:
             return "parse-failure"
+        if "stage=create_iterator" in detail:
+            return "iterator-failure"
         return "crash"
     if detector == "no_geometry":
         return "no-geometry"
