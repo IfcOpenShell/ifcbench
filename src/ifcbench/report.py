@@ -17,7 +17,7 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from . import db, detect
+from . import config, db, detect
 
 ISSUE_RE = re.compile(r"^(\d{3,5})(?:[-_.]|$)")
 
@@ -100,6 +100,8 @@ def build(conn, run_ids: list[int], issues_path: Path | None = None,
     issues = {}
     if issues_path and Path(issues_path).exists():
         issues = json.loads(Path(issues_path).read_text())
+    manifest_path = Path(__file__).resolve().parent.parent.parent / "models.json"
+    manifest = config.load_models(manifest_path) if manifest_path.exists() else {}
 
     per_file: dict[str, dict] = {}
     fired: dict[str, list[set[str]]] = defaultdict(lambda: [set() for _ in run_ids])
@@ -136,9 +138,11 @@ def build(conn, run_ids: list[int], issues_path: Path | None = None,
         types.sort(key=lambda t: ERROR_PRIORITY[t])
         number = issue_number(file)
         issue = issues.get(str(number)) if number else None
+        meta = manifest.get(file, {})
         files.append({
             **entry,
-            "tags": sorted(detect.tags_from_name(file)),
+            "meta": {k: meta.get(k) for k in ("source", "license", "notes") if meta.get(k)},
+            "tags": sorted(detect.tags_from_name(file) | set(meta.get("tags") or [])),
             "status": detect.classify_row(sets),
             "fired": [sorted(s) for s in sets],
             "error_types": types,
@@ -284,7 +288,8 @@ function detail(f) {
     rows.map(x => `<tr><td class="sev-${x.severity}">${x.severity}</td><td>${esc(LABELS[x.type]||x.type)}</td>` +
       `<td class="mono">${esc(x.ifc_type||"")} ${x.express_id?"#"+x.express_id:""}</td><td class="mono">${fmt(x.measured)}</td>` +
       `<td class="mono">${fmt(x.expected)}</td><td>${esc(x.detail)}</td></tr>`).join("") + `</table>` : `<div class="small">no findings on the live run</div>`;
-  return `<div class="small mono">${esc(f.file)} · ${f.schema||"?"} · ${((f.size_bytes||0)/1e6).toFixed(2)} MB${f.issue?.title ? " · "+esc(f.issue.title) : ""}</div>${runsTbl}<br>${findTbl}`;
+  const meta = Object.entries(f.meta || {}).map(([k, v]) => `<div class="small"><b>${esc(k)}</b>: ${/^https?:/.test(v) ? `<a href="${esc(v)}" target="_blank">${esc(v)}</a>` : esc(v)}</div>`).join("");
+  return `<div class="small mono">${esc(f.file)} · ${f.schema||"?"} · ${((f.size_bytes||0)/1e6).toFixed(2)} MB${f.issue?.title ? " · "+esc(f.issue.title) : ""}</div>${meta}${runsTbl}<br>${findTbl}`;
 }
 
 function rowHtml(f) {

@@ -118,6 +118,24 @@ def cmd_report(args):
         print(f"  {key}: " + ", ".join(f"{k}={v}" for k, v in sorted(data["counts"][key].items(), key=lambda kv: -kv[1])))
 
 
+def cmd_extract(args):
+    from . import extract
+
+    conn = db.connect(Path(args.db))
+    rows = [r for r in config.load_settings(Path(args.settings_file)) if r["label"] == args.setting]
+    if not rows:
+        print(f"unknown setting {args.setting!r}", file=sys.stderr)
+        sys.exit(1)
+    manifest = extract.extract_run(
+        conn, args.run_id, rows[0], Path(args.out_dir).expanduser(), args.models_prefix,
+        [os.path.expanduser(p) for p in args.pythonpath], detectors=tuple(args.detector) or extract.DEFAULT_DETECTORS,
+        limit=args.limit,
+    )
+    n = sum(1 for m in manifest if m["extract"])
+    print(f"\n{len(manifest)} job(s) in manifest, {n} extract(s), "
+          f"{sum(1 for m in manifest if m['reproduced'])} reproduced")
+
+
 def cmd_status(args):
     import sqlite3
     conn = sqlite3.connect(args.db)
@@ -638,6 +656,20 @@ def main():
     sp.add_argument("--jobs", type=int, default=1,
                     help="number of probes to run concurrently (use with num_threads: 1 settings)")
     sp.set_defaults(func=cmd_run)
+
+    sp = sub.add_parser("extract", help="copy failing elements into single-element repro files and re-verify")
+    sp.add_argument("--db", default="results/results.sqlite")
+    sp.add_argument("--settings-file", default="settings.yaml")
+    sp.add_argument("--run-id", type=int, required=True, help="run whose error findings to extract")
+    sp.add_argument("--setting", required=True, help="settings.yaml label used to re-probe the extracts")
+    sp.add_argument("--out-dir", required=True, help="where the extracts and MANIFEST.json go")
+    sp.add_argument("--models-prefix", required=True,
+                    help="models.json path prefix under which the extracts are registered (symlink models/<prefix>)")
+    sp.add_argument("--pythonpath", action="append", default=[],
+                    help="extra PYTHONPATH entries for the worker (ifcpatch checkout); repeatable")
+    sp.add_argument("--detector", action="append", default=[], help="detectors to extract (default: crash, no_geometry, mesh_invariant)")
+    sp.add_argument("--limit", type=int, default=None, help="stop after this many new jobs")
+    sp.set_defaults(func=cmd_extract)
 
     sp = sub.add_parser("report", help="write a self-contained HTML report of a corpus across runs")
     sp.add_argument("--db", default="results/results.sqlite")
