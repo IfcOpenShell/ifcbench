@@ -92,7 +92,7 @@ def issue_number(file: str) -> int | None:
 
 
 def build(conn, run_ids: list[int], issues_path: Path | None = None,
-          severities: tuple[str, ...] = ("error", "warn")) -> dict:
+          severities: tuple[str, ...] = ("error", "warn"), max_findings_per_file: int = 60) -> dict:
     """Collect everything the page needs. `run_ids` oldest first; the last
     one is the live run."""
     runs = []
@@ -142,6 +142,8 @@ def build(conn, run_ids: list[int], issues_path: Path | None = None,
             if f["severity"] in severities and f["type"] not in types:
                 types.append(f["type"])
         types.sort(key=lambda t: ERROR_PRIORITY[t])
+        n_findings = len(findings)
+        findings = findings[:max_findings_per_file]
         number = issue_number(file)
         issue = issues.get(str(number)) if number else None
         meta = manifest.get(file, {})
@@ -153,6 +155,7 @@ def build(conn, run_ids: list[int], issues_path: Path | None = None,
             "fired": [sorted(s) for s in sets],
             "error_types": types,
             "primary": types[0] if types else None,
+            "n_findings": n_findings,
             "issue": {"number": number, **(issue or {})} if number else None,
             "findings": findings,
         })
@@ -294,8 +297,9 @@ function detail(f) {
     rows.map(x => `<tr><td class="sev-${x.severity}">${x.severity}</td><td>${esc(LABELS[x.type]||x.type)}</td>` +
       `<td class="mono">${esc(x.ifc_type||"")} ${x.express_id?"#"+x.express_id:""}</td><td class="mono">${fmt(x.measured)}</td>` +
       `<td class="mono">${fmt(x.expected)}</td><td>${esc(x.detail)}</td></tr>`).join("") + `</table>` : `<div class="small">no findings on the live run</div>`;
+  const more = f.n_findings > f.findings.length ? `<div class="small">showing the first ${f.findings.length} of ${f.n_findings} findings</div>` : "";
   const meta = Object.entries(f.meta || {}).map(([k, v]) => `<div class="small"><b>${esc(k)}</b>: ${/^https?:/.test(v) ? `<a href="${esc(v)}" target="_blank">${esc(v)}</a>` : esc(v)}</div>`).join("");
-  return `<div class="small mono">${esc(f.file)} · ${f.schema||"?"} · ${((f.size_bytes||0)/1e6).toFixed(2)} MB${f.issue?.title ? " · "+esc(f.issue.title) : ""}</div>${meta}${runsTbl}<br>${findTbl}`;
+  return `<div class="small mono">${esc(f.file)} · ${f.schema||"?"} · ${((f.size_bytes||0)/1e6).toFixed(2)} MB${f.issue?.title ? " · "+esc(f.issue.title) : ""}</div>${meta}${runsTbl}<br>${findTbl}${more}`;
 }
 
 function rowHtml(f) {
