@@ -109,13 +109,16 @@ def cmd_report(args):
     from . import report
 
     conn = db.connect(Path(args.db))
-    data = report.build(conn, args.run_id, Path(args.issues) if args.issues else None)
+    data = report.build(conn, args.run_id, Path(args.issues) if args.issues else None,
+                        evidence_path=Path(args.evidence) if args.evidence else None,
+                        claims_path=Path(args.claims) if args.claims else None)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(report.render_html(data, args.title))
     print(f"wrote {out}: {len(data['files'])} files")
-    for key in ("status", "primary"):
-        print(f"  {key}: " + ", ".join(f"{k}={v}" for k, v in sorted(data["counts"][key].items(), key=lambda kv: -kv[1])))
+    for key in ("status", "primary", "invalid"):
+        if data["counts"].get(key):
+            print(f"  {key}: " + ", ".join(f"{k}={v}" for k, v in sorted(data["counts"][key].items(), key=lambda kv: -kv[1])))
 
 
 def cmd_extract(args):
@@ -678,6 +681,8 @@ def main():
     sp.add_argument("--run-id", type=int, action="append", required=True,
                     help="runs oldest first; the last one is the live run whose findings are listed")
     sp.add_argument("--issues", default="results/issues.json", help="issue cache from scripts/fetch_issue_states.py")
+    sp.add_argument("--evidence", default=None, help="kernel log + validator output from scripts/collect_evidence.py")
+    sp.add_argument("--claims", default=None, help="per-issue validity verdicts read from the GitHub threads")
     sp.add_argument("--title", default="ifcbench corpus report")
     sp.add_argument("--out", required=True)
     sp.set_defaults(func=cmd_report)

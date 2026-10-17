@@ -18,6 +18,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from . import config, db, detect
+from .geometry_entities import GEOMETRY_ENTITIES
 
 ISSUE_RE = re.compile(r"^(\d{3,5})(?:[-_.]|$)")
 
@@ -45,6 +46,106 @@ ERROR_TYPES = [
     ("unsupported-input", "unsupported input (schema / format)"),
 ]
 ERROR_PRIORITY = {key: i for i, (key, _) in enumerate(ERROR_TYPES)}
+
+# Kernel log codes (see src/ifcparse/logger.h, logged with detailed logging
+# on) whose presence is evidence that the INPUT breaks the IFC schema or its
+# informal propositions, as opposed to codes that report the kernel's own
+# failures or progress. Keyed by code, value = short reason.
+INVALID_INPUT_CODES = {
+    "SYN001": "unable to parse file", "SYN002": "lowercase hex in encoded string", "SYN123": "syntax error",
+    "VAL012": "enumeration literal not valid for type", "VAL013": "enumeration literal at wrong attribute",
+    "VAL014": "inconsistent aggregate valuation", "VAL015": "aggregate size", "VAL016": "aggregate size",
+    "GEO040": "empty sweep domain", "GEO041": "mismatching number of loft face boundaries",
+    "GEO043": "mismatching closed property on loft loops", "GEO044": "mismatching availability tags on loops",
+    "GEO045": "duplicate tag on loft profile", "GEO046": "duplicate tag on loft profile",
+    "GEO047": "no matching tags on loft profiles", "GEO048": "no matching tags on loft profiles",
+    "GEO082": "loop not closed", "GEO083": "not enough edges for loop", "GEO085": "self-intersecting loop",
+    "GEO089": "non-positive extrusion height", "GEO101": "holes are not disjoint",
+    "GEO103": "polygonal boundary not simple", "GEO105": "self-intersecting triangulated facet",
+    "GEO115": "multiple components in IfcConnectedFaceSet", "GEO116": "loose faces in IfcConnectedFaceSet",
+    "GEO161": "self-intersecting face boundary",
+    "GEO162": "face with no boundaries", "GEO169": "duplicate faces in face set",
+    "GEO170": "self-intersections in face set", "GEO188": "non-manifold first boolean operand",
+    "GEO189": "non-manifold first boolean operand", "GEO191": "non-manifold first boolean operand",
+    "GEO204": "self-intersecting directrix", "GEO208": "gap in wire closed with extra segment",
+    "GEO211": "gap in wire closed with extra segment", "GEO213": "non-manifold curve segments",
+    "GEO214": "curve segments do not join", "GEO215": "degenerate face boundary",
+    "GEO226": "wire not closed", "GEO227": "self-intersecting wire", "GEO229": "self-intersecting wire",
+    "GEO231": "self-intersection loop ignored", "GEO232": "placement with invalid location",
+    "GEO233": "placement with invalid location", "GEO234": "placement with invalid location",
+    "GEO235": "Axis and RefDirection not specified together", "GEO238": "infinite IfcLine used as segment",
+    "GEO239": "segment length below tolerance", "GEO242": "IfcCurveSegment in several composite curves",
+    "GEO243": "IfcCurveSegment in several composite curves", "GEO252": "polynomial CoefficientsZ on alignment",
+    "GEO262": "gradient curve domain mismatch", "GEO270": "offset curve without offsets",
+    "GEO272": "offset before start of curve", "GEO273": "offset out of bounds",
+    "GEO275": "Widths and Slopes length mismatch", "GEO277": "polyline with too few points",
+    "GEO286": "CrossSections and positions length mismatch", "GEO287": "fewer than two cross sections",
+    "GEO289": "CrossSections and positions length mismatch", "GEO290": "fewer than two cross sections",
+    "GEO292": "segmented reference curve domain mismatch", "GEO302": "missing ForLayerSet",
+    "GEO303": "missing ForProfileSet", "GEO308": "no project or context in file",
+    "GEO309": "unable to detect unit information", "GEO310": "no unit information",
+    "GEO312": "no length unit", "GEO313": "no plane angle unit", "GEO402": "inner boundary intersects face boundary",
+}
+MAX_EVIDENCE_BADGES = 6
+# Validator errors on these attributes of geometry entities are bookkeeping,
+# not geometry (a product with a missing OwnerHistory still has a valid shape).
+NON_GEOMETRIC_ATTRIBUTES = {"OwnerHistory", "CompositionType", "GlobalId", "Name", "Description", "ObjectType",
+                            "Tag", "LongName", "PredefinedType", "Phase", "BuildingAddress", "SiteAddress",
+                            "ElevationOfRefHeight", "ElevationOfTerrain", "RefLatitude", "RefLongitude",
+                            "RefElevation", "LandTitleNumber", "Elevation", "Identification", "Category",
+                            # inverse cardinalities of orphans: an unused placement, layer or styled item
+                            # does not change any shape
+                            "PlacesObject", "ToMaterialLayerSet", "StyledByItem", "HasPropertySets",
+                            "LayerAssignments", "LayerAssignment", "RepresentationMap"}
+
+
+def validator_is_geometric(st: dict) -> bool:
+    """Does a validator statement concern geometry, placement, representation
+    or a product's shape-relevant attributes/rules?"""
+    attribute = st.get("attribute") or ""
+    instance = st.get("instance") or ""
+    # The attribute carries the entity whose attribute failed (it may be a
+    # nested instance); the logger's instance is only the product being walked.
+    if "." in attribute and attribute.startswith("Ifc"):
+        entity = attribute.split(".", 1)[0]
+    else:
+        entity = instance.split("=", 1)[1] if "=" in instance else ""
+    if entity not in GEOMETRY_ENTITIES:
+        return False
+    return attribute.rsplit(".", 1)[-1] not in NON_GEOMETRIC_ATTRIBUTES
+
+
+def invalid_evidence(ev: dict | None, claim: dict | None) -> dict:
+    """Combine the kernel log, the validator statements and the issue-thread
+    verdict for one file into what the 'Is Invalid?' column shows."""
+    log = (ev or {}).get("log") or {}
+    val = (ev or {}).get("validate") or {}
+    kernel = [{"code": code, "n": n, "level": (log.get("codes", {}).get(code) or {}).get("level"),
+               "message": (log.get("codes", {}).get(code) or {}).get("message"),
+               "reason": INVALID_INPUT_CODES.get(code), "evidence": code in INVALID_INPUT_CODES}
+              for code, n in sorted((log.get("by_code") or {}).items())]
+    validator = Counter()
+    examples = {}
+    geometric = set()
+    for st in val.get("statements") or []:
+        if st.get("level") != "error":
+            continue
+        key = (st.get("type") or "schema", st.get("attribute") or (st.get("message") or "")[:40].replace("\n", " "))
+        validator[key] += 1
+        examples.setdefault(key, (st.get("message") or "").strip().splitlines()[0][:160])
+        if validator_is_geometric(st):
+            geometric.add(key)
+    validator_rows = [{"type": t, "id": a, "n": n, "example": examples[(t, a)], "geometric": (t, a) in geometric}
+                      for (t, a), n in validator.most_common()]
+    evidence = [k["code"] for k in kernel if k["evidence"]] + [r["id"] for r in validator_rows if r["geometric"]]
+    other = [r["id"] for r in validator_rows if not r["geometric"]]
+    claimed = bool(claim and claim.get("verdict") == "invalid")
+    state = "evidence" if evidence else ("no-log" if claimed else ("schema-only" if other else "none"))
+    return {"state": state, "claimed": claimed, "evidence": evidence, "other": other, "kernel": kernel,
+            "validator": validator_rows,
+            "validator_n": val.get("n"), "validator_error": val.get("error"),
+            "stages": {"log": log.get("exit_kind"), "validate": val.get("exit_kind")}, "claim": claim,
+            "collected": ev is not None}
 
 
 def error_type(finding: dict) -> str:
@@ -92,9 +193,12 @@ def issue_number(file: str) -> int | None:
 
 
 def build(conn, run_ids: list[int], issues_path: Path | None = None,
-          severities: tuple[str, ...] = ("error", "warn"), max_findings_per_file: int = 60) -> dict:
+          severities: tuple[str, ...] = ("error", "warn"), max_findings_per_file: int = 60,
+          evidence_path: Path | None = None, claims_path: Path | None = None) -> dict:
     """Collect everything the page needs. `run_ids` oldest first; the last
-    one is the live run."""
+    one is the live run. `evidence_path` is scripts/collect_evidence.py output
+    (kernel log + validator per file), `claims_path` the per-issue verdicts
+    read out of the GitHub threads."""
     runs = []
     for run_id in run_ids:
         info = db.get_run_info(conn, run_id)
@@ -106,6 +210,8 @@ def build(conn, run_ids: list[int], issues_path: Path | None = None,
     issues = {}
     if issues_path and Path(issues_path).exists():
         issues = json.loads(Path(issues_path).read_text())
+    evidence = json.loads(Path(evidence_path).read_text()) if evidence_path and Path(evidence_path).exists() else {}
+    claims = json.loads(Path(claims_path).read_text()) if claims_path and Path(claims_path).exists() else {}
     manifest_path = Path(__file__).resolve().parent.parent.parent / "models.json"
     manifest = config.load_models(manifest_path) if manifest_path.exists() else {}
 
@@ -158,15 +264,18 @@ def build(conn, run_ids: list[int], issues_path: Path | None = None,
             "n_findings": n_findings,
             "issue": {"number": number, **(issue or {})} if number else None,
             "findings": findings,
+            "invalid": invalid_evidence(evidence.get(file), claims.get(str(number)) if number else None),
         })
 
     counts = {
         "status": Counter(f["status"] for f in files),
         "primary": Counter(f["primary"] or "clean" for f in files),
         "issue_state": Counter((f["issue"] or {}).get("state") or ("none" if f["issue"] else "n/a") for f in files),
+        "invalid": Counter(f["invalid"]["state"] for f in files) + Counter("claimed" for f in files if f["invalid"]["claimed"]),
     }
     return {"runs": runs, "files": files, "counts": {k: dict(v) for k, v in counts.items()},
-            "error_types": ERROR_TYPES, "severities": list(severities)}
+            "error_types": ERROR_TYPES, "severities": list(severities), "has_evidence": bool(evidence),
+            "invalid_codes": INVALID_INPUT_CODES, "max_evidence_badges": MAX_EVIDENCE_BADGES}
 
 
 def render_html(data: dict, title: str) -> str:
@@ -211,6 +320,8 @@ tr.row { cursor:pointer; } tr.row:hover { background:var(--card); }
 .open { color:var(--ok); font-weight:600; } .closed { color:var(--muted); }
 .strip span { display:inline-block; min-width:28px; text-align:center; padding:0 4px; border-radius:3px; background:var(--card); margin-right:2px; font-size:12px; }
 .strip span.bad { background:var(--err); color:#fff; }
+.badge.ev { border-color:var(--err); color:var(--err); } .badge.val { border-color:var(--warn); color:var(--warn); }
+.badge.claim { border-color:var(--info); color:var(--info); } .nolog { color:var(--err); font-weight:600; }
 .detail { background:var(--card); }
 .detail table { font-size:13px; } .detail th { position:static; }
 .mono { font-family:ui-monospace, monospace; font-size:12px; }
@@ -224,10 +335,12 @@ a { color:var(--accent); }
 <div class="sub" id="sub"></div>
 <div class="cards" id="statusCards"></div>
 <div class="cards" id="typeCards"></div>
+<div class="cards" id="invalidCards"></div>
 <div class="filters">
-  <input id="q" placeholder="search file, tag, type…" size="28">
+  <input id="q" placeholder="search file, tag, type, code…" size="28">
   <select id="status"><option value="">any status</option></select>
   <select id="etype"><option value="">any error type</option></select>
+  <select id="invalid"><option value="">any validity</option><option value="evidence">invalid: has evidence</option><option value="no-log">No Log (claimed, no evidence)</option><option value="claimed">issue says invalid</option><option value="schema-only">only non-geometric schema errors</option><option value="none">no claim, no evidence</option></select>
   <select id="issue"><option value="">any issue state</option><option>open</option><option>closed</option><option value="none">no issue</option></select>
   <label><input type="checkbox" id="showInfo"> show info findings</label>
   <label><input type="checkbox" id="group"> group by error type</label>
@@ -240,7 +353,8 @@ const LABELS = Object.fromEntries(DATA.error_types);
 const runs = DATA.runs, live = runs[runs.length - 1];
 const el = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-let filters = { q:"", status:"", etype:"", issue:"" }, sortKey = "file", sortDir = 1, openRows = new Set();
+let filters = { q:"", status:"", etype:"", issue:"", invalid:"" }, sortKey = "file", sortDir = 1, openRows = new Set();
+const INVALID_LABELS = { "evidence": "invalid: geometry evidence", "no-log": "No Log", "claimed": "issue says invalid", "schema-only": "only non-geometric schema errors", "none": "no claim, no evidence" };
 
 el("sub").textContent = `${DATA.files.length} files · live run #${live.run_id} (${live.env_label}, ${live.ios_version}) · ` +
   `older runs: ${runs.slice(0,-1).map(r => `#${r.run_id} ${r.ios_version}`).join(", ") || "none"} · severities ${DATA.severities.join("+")}`;
@@ -250,10 +364,43 @@ for (const [k, l] of DATA.error_types) el("etype").add(new Option(l, k));
 function cards(container, counter, key, order) {
   const keys = order ? order.filter(k => counter[k]) : Object.keys(counter);
   container.innerHTML = keys.map(k => `<div class="card ${filters[key]===k?"active":""}" data-k="${esc(k)}">` +
-    `<b>${counter[k]}</b><span class="${key==="status"?"s-"+k:""}">${esc(LABELS[k] || k)}</span></div>`).join("");
+    `<b>${counter[k]}</b><span class="${key==="status"?"s-"+k:""}">${esc(key==="invalid" ? INVALID_LABELS[k] || k : LABELS[k] || k)}</span></div>`).join("");
   container.querySelectorAll(".card").forEach(c => c.onclick = () => {
     const k = c.dataset.k; filters[key] = filters[key] === k ? "" : (k === "clean" && key === "etype" ? "clean" : k);
-    el(key === "etype" ? "etype" : "status").value = filters[key] === "clean" && key === "etype" ? "" : filters[key]; render(); });
+    el(key === "etype" ? "etype" : key === "invalid" ? "invalid" : "status").value = filters[key] === "clean" && key === "etype" ? "" : filters[key]; render(); });
+}
+
+function invalidMatches(f, want) {
+  if (!want) return true;
+  if (want === "claimed") return f.invalid.claimed;
+  return f.invalid.state === want;
+}
+
+function invalidCell(f) {
+  const inv = f.invalid, max = DATA.max_evidence_badges;
+  const kernel = inv.kernel.filter(k => k.evidence).map(k => `<span class="badge ev" title="${esc(k.level)} ×${k.n}: ${esc(k.message||"")} (${esc(k.reason||"")})">${esc(k.code)}</span>`);
+  const val = inv.validator.filter(v => v.geometric).map(v => `<span class="badge val" title="validator ${esc(v.type)} ×${v.n}: ${esc(v.example)}">${esc(v.id)}</span>`);
+  const all = kernel.concat(val);
+  let out = all.slice(0, max).join("") + (all.length > max ? `<span class="small">+${all.length - max}</span>` : "");
+  if (!all.length && inv.claimed) out = `<span class="nolog" title="the issue thread says the file is invalid but neither the kernel log nor the validator gives geometry-related evidence">No Log</span>`;
+  if (inv.other.length) out += ` <span class="small" title="${esc(inv.other.join(", "))}">${inv.other.length} non-geometric schema error${inv.other.length>1?"s":""}</span>`;
+  if (inv.claimed) out += ` <span class="badge claim" title="${esc(inv.claim.evidence || inv.claim.note || "")}">issue: invalid${inv.claim.by ? " ("+esc(inv.claim.by)+")" : ""}</span>`;
+  if (!inv.collected) out += `<span class="small">not collected</span>`;
+  return out;
+}
+
+function invalidDetail(f) {
+  const inv = f.invalid;
+  if (!inv.collected) return `<div class="small">no evidence collected for this file</div>`;
+  const c = inv.claim;
+  const claim = c ? `<div class="small"><b>issue thread</b>: ${esc(c.verdict)}${c.by ? " (by "+esc(c.by)+")" : ""}${c.fixed_in_code ? ", fixed in code" : ""}` +
+    `${c.evidence ? ` · <i>“${esc(c.evidence)}”</i>` : ""}${c.note ? " · "+esc(c.note) : ""}</div>` : `<div class="small"><b>issue thread</b>: no verdict</div>`;
+  const stages = `<div class="small"><b>stages</b>: kernel log ${esc(inv.stages.log||"?")} · validator ${esc(inv.stages.validate||"?")}${inv.validator_error ? " · validator error: "+esc(inv.validator_error) : ""}${inv.validator_n != null ? " · "+inv.validator_n+" statement(s)" : ""}</div>`;
+  const kernel = inv.kernel.length ? `<table><tr><th>code</th><th>level</th><th>count</th><th>message</th><th>input evidence</th></tr>` +
+    inv.kernel.map(k => `<tr><td class="mono ${k.evidence?"sev-error":""}">${esc(k.code)}</td><td class="sev-${k.level==="warning"?"warn":k.level==="error"?"error":"info"}">${esc(k.level||"")}</td><td>${k.n}</td><td>${esc(k.message||"")}</td><td>${k.evidence ? esc(k.reason) : ""}</td></tr>`).join("") + `</table>` : `<div class="small">kernel log: no notices, warnings or errors</div>`;
+  const val = inv.validator.length ? `<table><tr><th>validator</th><th>id</th><th>count</th><th>geometry</th><th>example</th></tr>` +
+    inv.validator.map(v => `<tr><td>${esc(v.type)}</td><td class="mono ${v.geometric?"sev-warn":""}">${esc(v.id)}</td><td>${v.n}</td><td>${v.geometric?"yes":""}</td><td>${esc(v.example)}</td></tr>`).join("") + `</table>` : `<div class="small">validator: no errors</div>`;
+  return `<h3 class="small" style="margin:10px 0 4px">Is it invalid?</h3>${claim}${stages}${kernel}${val}`;
 }
 
 function matches(f) {
@@ -261,9 +408,10 @@ function matches(f) {
   if (filters.etype === "clean" && f.primary) return false;
   if (filters.etype && filters.etype !== "clean" && !f.error_types.includes(filters.etype)) return false;
   if (filters.issue === "none" && f.issue) return false;
+  if (!invalidMatches(f, filters.invalid)) return false;
   if ((filters.issue === "open" || filters.issue === "closed") && (f.issue?.state || "") !== filters.issue) return false;
   if (filters.q) {
-    const hay = [f.file, f.tags.join(" "), f.error_types.map(t => LABELS[t]).join(" "), f.issue?.title, f.schema].join(" ").toLowerCase();
+    const hay = [f.file, f.tags.join(" "), f.error_types.map(t => LABELS[t]).join(" "), f.issue?.title, f.schema, f.invalid.evidence.join(" ")].join(" ").toLowerCase();
     if (!hay.includes(filters.q.toLowerCase())) return false;
   }
   return true;
@@ -298,7 +446,7 @@ function detail(f) {
       `<td class="mono">${fmt(x.expected)}</td><td>${esc(x.detail)}</td></tr>`).join("") + `</table>` : `<div class="small">no findings on the live run</div>`;
   const more = f.n_findings > f.findings.length ? `<div class="small">showing the first ${f.findings.length} of ${f.n_findings} findings</div>` : "";
   const meta = Object.entries(f.meta || {}).map(([k, v]) => `<div class="small"><b>${esc(k)}</b>: ${/^https?:/.test(v) ? `<a href="${esc(v)}" target="_blank">${esc(v)}</a>` : esc(v)}</div>`).join("");
-  return `<div class="small mono">${esc(f.file)} · ${f.schema||"?"} · ${((f.size_bytes||0)/1e6).toFixed(2)} MB${f.issue?.title ? " · "+esc(f.issue.title) : ""}</div>${meta}${runsTbl}<br>${findTbl}${more}`;
+  return `<div class="small mono">${esc(f.file)} · ${f.schema||"?"} · ${((f.size_bytes||0)/1e6).toFixed(2)} MB${f.issue?.title ? " · "+esc(f.issue.title) : ""}</div>${meta}${runsTbl}<br>${findTbl}${more}${DATA.has_evidence ? invalidDetail(f) : ""}`;
 }
 
 function rowHtml(f) {
@@ -307,12 +455,14 @@ function rowHtml(f) {
     `<td class="s-${f.status}">${f.status}</td>` +
     `<td>${f.error_types.map(t => `<span class="badge">${esc(LABELS[t]||t)}</span>`).join("")}</td>` +
     `<td class="hide-sm">${f.tags.map(t => `<span class="badge">${esc(t)}</span>`).join("")}</td>` +
-    `<td>${issueCell(f)}</td><td>${strip(f)}</td></tr>` +
-    (open ? `<tr class="detail"><td colspan="6">${detail(f)}</td></tr>` : "");
+    `<td>${issueCell(f)}</td>` + (DATA.has_evidence ? `<td>${invalidCell(f)}</td>` : "") + `<td>${strip(f)}</td></tr>` +
+    (open ? `<tr class="detail"><td colspan="${DATA.has_evidence ? 7 : 6}">${detail(f)}</td></tr>` : "");
 }
 
 function table(list) {
-  const head = [["file","file"],["status","status"],["error types","primary"],["file name tags","tags"],["issue","issue"],["versions " + runs.map(r=>String(r.ios_version||"?").split(" ")[0]).join(" → "),""]];
+  const head = [["file","file"],["status","status"],["error types","primary"],["file name tags","tags"],["issue","issue"]]
+    .concat(DATA.has_evidence ? [["Is Invalid?","invalid"]] : [])
+    .concat([["versions " + runs.map(r=>String(r.ios_version||"?").split(" ")[0]).join(" → "),""]]);
   return `<table><thead><tr>${head.map(([l,k]) => `<th data-k="${k}" class="${k==="tags"?"hide-sm":""}">${esc(l)}${k===sortKey?(sortDir>0?" ▲":" ▼"):""}</th>`).join("")}</tr></thead><tbody>` +
     list.map(rowHtml).join("") + `</tbody></table>`;
 }
@@ -320,10 +470,12 @@ function table(list) {
 function render() {
   const list = DATA.files.filter(matches);
   const key = f => sortKey === "primary" ? (f.primary ? DATA.error_types.findIndex(([k]) => k === f.primary) : 99)
-    : sortKey === "issue" ? (f.issue?.number || 0) : sortKey === "tags" ? f.tags.join() : f[sortKey] || "";
+    : sortKey === "issue" ? (f.issue?.number || 0) : sortKey === "tags" ? f.tags.join()
+    : sortKey === "invalid" ? ({"evidence": 0, "no-log": 1, "schema-only": 2, "none": 3}[f.invalid.state] * 1000 - f.invalid.evidence.length) : f[sortKey] || "";
   list.sort((a, b) => (key(a) > key(b) ? 1 : key(a) < key(b) ? -1 : 0) * sortDir);
   cards(el("statusCards"), DATA.counts.status, "status", ["resolved","regressed","persistent"]);
   cards(el("typeCards"), DATA.counts.primary, "etype", DATA.error_types.map(([k]) => k).concat(["clean"]));
+  if (DATA.has_evidence) cards(el("invalidCards"), DATA.counts.invalid, "invalid", ["evidence","no-log","claimed","schema-only","none"]);
   el("count").textContent = `${list.length} shown`;
   if (el("group").checked) {
     const groups = new Map();
@@ -341,6 +493,7 @@ el("q").oninput = e => { filters.q = e.target.value; render(); };
 el("status").onchange = e => { filters.status = e.target.value; render(); };
 el("etype").onchange = e => { filters.etype = e.target.value; render(); };
 el("issue").onchange = e => { filters.issue = e.target.value; render(); };
+el("invalid").onchange = e => { filters.invalid = e.target.value; render(); };
 el("showInfo").onchange = render; el("group").onchange = render;
 render();
 </script>
