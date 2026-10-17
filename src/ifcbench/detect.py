@@ -372,7 +372,7 @@ def evaluate(conn, run_id: int) -> dict:
 
 def matrix(conn, run_ids: list[int], severities: set[str] | None = None) -> dict:
     """Per-file detector sets for several runs (typically one per IfcOpenShell
-    version), so a file can be classified as fixed, still broken or regressed.
+    version), so a file can be classified as resolved, persistent or regressed.
 
     Returns {"runs": [{"run_id", "env_label", "ios_version"}...],
              "files": [{"file", "tags", "fired": [set per run]}...]}.
@@ -403,9 +403,8 @@ def matrix(conn, run_ids: list[int], severities: set[str] | None = None) -> dict
 def classify_row(sets: list[set[str]]) -> str:
     """Oldest run first; the status describes the newest run. 'persistent'
     fires in the newest and the oldest, 'regressed' fires in the newest but
-    not the oldest, 'fixed' is quiet in the newest after firing in an older
-    run, 'clean' never fired."""
+    not the oldest, 'resolved' is quiet in the newest."""
     flags = [bool(s) for s in sets]
     if flags[-1]:
         return "persistent" if flags[0] else "regressed"
-    return "fixed" if any(flags) else "clean"
+    return "resolved"

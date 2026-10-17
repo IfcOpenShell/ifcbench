@@ -3,7 +3,7 @@
 
 The newest run is the "live" one whose findings are listed per file; older
 runs only contribute their detector sets so each file gets a cross-version
-status (clean / fixed / regressed / persistent) describing the newest run. Findings are mapped
+status (resolved / regressed / persistent) describing the newest run. Findings are mapped
 to a small set of error types so files can be grouped by root cause, and
 file names that start with an issue number are linked to the cached GitHub
 state in results/issues.json (see scripts/fetch_issue_states.py).
@@ -183,14 +183,14 @@ TEMPLATE = r"""<!doctype html>
 <title>__TITLE__</title>
 <style>
 :root { --bg:#fff; --fg:#1b1b1b; --muted:#666; --line:#ddd; --card:#f5f5f7; --accent:#2457a8;
-  --err:#c62828; --warn:#b26a00; --info:#2a6f97; --ok:#2e7d32; --fixed:#2e7d32; --regressed:#c62828;
-  --persistent:#8e24aa; --clean:#777; }
+  --err:#c62828; --warn:#b26a00; --info:#2a6f97; --ok:#2e7d32; --resolved:#2e7d32; --regressed:#c62828;
+  --persistent:#8e24aa; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#15171a; --fg:#e6e6e6; --muted:#9a9a9a;
   --line:#333; --card:#1f2226; --accent:#7fb0ff; --err:#ff6b6b; --warn:#ffb74d; --info:#6fb8e0; --ok:#81c784;
-  --fixed:#81c784; --regressed:#ff6b6b; --persistent:#ce93d8; --clean:#888; } }
+  --resolved:#81c784; --regressed:#ff6b6b; --persistent:#ce93d8; } }
 :root[data-theme="dark"] { --bg:#15171a; --fg:#e6e6e6; --muted:#9a9a9a; --line:#333; --card:#1f2226; --accent:#7fb0ff;
-  --err:#ff6b6b; --warn:#ffb74d; --info:#6fb8e0; --ok:#81c784; --fixed:#81c784; --regressed:#ff6b6b;
-  --persistent:#ce93d8; --clean:#888; }
+  --err:#ff6b6b; --warn:#ffb74d; --info:#6fb8e0; --ok:#81c784; --resolved:#81c784; --regressed:#ff6b6b;
+  --persistent:#ce93d8; }
 * { box-sizing: border-box; }
 body { margin:0; padding:16px; background:var(--bg); color:var(--fg); font:14px/1.45 system-ui, sans-serif; }
 h1 { font-size:20px; margin:0 0 4px; } h2 { font-size:16px; margin:24px 0 8px; }
@@ -206,8 +206,7 @@ th, td { text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); 
 th { position:sticky; top:0; background:var(--bg); cursor:pointer; }
 tr.row { cursor:pointer; } tr.row:hover { background:var(--card); }
 .badge { display:inline-block; padding:0 6px; border-radius:10px; font-size:12px; border:1px solid var(--line); margin:1px 2px 1px 0; white-space:nowrap; }
-.s-fixed { color:var(--fixed); } .s-regressed { color:var(--regressed); } .s-persistent { color:var(--persistent); }
-.s-clean { color:var(--clean); }
+.s-resolved { color:var(--resolved); } .s-regressed { color:var(--regressed); } .s-persistent { color:var(--persistent); }
 .sev-error { color:var(--err); } .sev-warn { color:var(--warn); } .sev-info { color:var(--info); }
 .open { color:var(--ok); font-weight:600; } .closed { color:var(--muted); }
 .strip span { display:inline-block; min-width:28px; text-align:center; padding:0 4px; border-radius:3px; background:var(--card); margin-right:2px; font-size:12px; }
@@ -245,7 +244,7 @@ let filters = { q:"", status:"", etype:"", issue:"" }, sortKey = "file", sortDir
 
 el("sub").textContent = `${DATA.files.length} files · live run #${live.run_id} (${live.env_label}, ${live.ios_version}) · ` +
   `older runs: ${runs.slice(0,-1).map(r => `#${r.run_id} ${r.ios_version}`).join(", ") || "none"} · severities ${DATA.severities.join("+")}`;
-for (const s of ["clean","fixed","regressed","persistent"]) el("status").add(new Option(s, s));
+for (const s of ["resolved","regressed","persistent"]) el("status").add(new Option(s, s));
 for (const [k, l] of DATA.error_types) el("etype").add(new Option(l, k));
 
 function cards(container, counter, key, order) {
@@ -323,7 +322,7 @@ function render() {
   const key = f => sortKey === "primary" ? (f.primary ? DATA.error_types.findIndex(([k]) => k === f.primary) : 99)
     : sortKey === "issue" ? (f.issue?.number || 0) : sortKey === "tags" ? f.tags.join() : f[sortKey] || "";
   list.sort((a, b) => (key(a) > key(b) ? 1 : key(a) < key(b) ? -1 : 0) * sortDir);
-  cards(el("statusCards"), DATA.counts.status, "status", ["clean","fixed","regressed","persistent"]);
+  cards(el("statusCards"), DATA.counts.status, "status", ["resolved","regressed","persistent"]);
   cards(el("typeCards"), DATA.counts.primary, "etype", DATA.error_types.map(([k]) => k).concat(["clean"]));
   el("count").textContent = `${list.length} shown`;
   if (el("group").checked) {

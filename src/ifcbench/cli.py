@@ -621,13 +621,13 @@ def cmd_matrix(args):
     for f in report["files"]:
         kind = detect.classify_row(f["fired"])
         counts[kind] = counts.get(kind, 0) + 1
-        if kind == "clean" and not args.all:
+        if kind == "resolved" and not args.all:
             continue
         cells = ["+".join(short.get(d, d) for d in sorted(s)) or "-" for s in f["fired"]]
         rows.append((kind, f["file"], f["tags"], cells))
     print("\nSummary: " + "  ".join(f"{k}={v}" for k, v in sorted(counts.items())))
     width = max((len(r[1]) for r in rows), default=20)
-    for kind in ("regressed", "persistent", "fixed", "clean"):
+    for kind in ("regressed", "persistent", "resolved"):
         group = [r for r in rows if r[0] == kind]
         if not group:
             continue
@@ -763,12 +763,12 @@ def main():
     sp.add_argument("--untagged", action="store_true", help="also list untagged files that fired")
     sp.set_defaults(func=cmd_evaluate)
 
-    sp = sub.add_parser("matrix", help="detector matrix across runs, oldest first: fixed / persistent / regressed")
+    sp = sub.add_parser("matrix", help="detector matrix across runs, oldest first: regressed / persistent / resolved")
     sp.add_argument("--db", default="results/results.sqlite")
     sp.add_argument("--run-id", type=int, action="append", required=True, help="repeat, oldest IfcOpenShell first")
     sp.add_argument("--severity", action="append", default=[], choices=["error", "warn", "info"],
                     help="only count findings of these severities (default: all)")
-    sp.add_argument("--all", action="store_true", help="also list clean files")
+    sp.add_argument("--all", action="store_true", help="also list resolved files")
     sp.set_defaults(func=cmd_matrix)
 
     args = p.parse_args()
