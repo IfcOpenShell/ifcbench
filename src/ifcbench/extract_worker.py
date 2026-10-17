@@ -78,9 +78,17 @@ def main():
     args = ap.parse_args()
 
     import ifcopenshell
+    import ifcopenshell.guid
 
     ifc_file = ifcopenshell.open(args.model)
     products = [ifc_file.by_id(int(i)) for i in args.ids.split(",") if i]
+    # ExtractElements rebuilds the spatial tree by GlobalId; give rooted
+    # objects without one a fresh id so broken files can still be reduced.
+    fixed_guids = 0
+    for root in ifc_file.by_type("IfcRoot"):
+        if not root.GlobalId:
+            root.GlobalId = ifcopenshell.guid.new()
+            fixed_guids += 1
     new = extract(ifc_file, products)
     new.write(args.out)
 
@@ -96,7 +104,8 @@ def main():
             "new_express_id": new_product.id() if new_product is not None else None,
             "items": representation_items(product),
         }
-    print(json.dumps({"out": args.out, "schema": ifc_file.schema, "n_entities": len(list(new)), "products": copied}))
+    print(json.dumps({"out": args.out, "schema": ifc_file.schema, "n_entities": len(list(new)),
+                      "fixed_guids": fixed_guids, "products": copied}))
 
 
 if __name__ == "__main__":

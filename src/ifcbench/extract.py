@@ -137,7 +137,7 @@ def isolate_crash(job: dict, model_path: Path, env_label: str, verifier: Verifie
             run_worker(env_label, model_path, subset, out, extra_pythonpath)
         except RuntimeError as e:
             log(f"      worker failed on {len(subset)} ids: {e}")
-            return False
+            raise
         kind = verifier.probe(out)["exit_kind"]
         log(f"      {len(subset):5d} products -> {kind}")
         return kind in detect.CRASH_KINDS
@@ -194,7 +194,12 @@ def extract_run(conn, run_id: int, setting: dict, out_dir: Path, models_prefix: 
             if job["kind"] == "skip":
                 entry["note"] = "file-level failure (parse / iterator setup), nothing to extract"
             elif job["kind"] == "crash":
-                ids, probes = isolate_crash(job, model_path, env_label, verifier, extra_pythonpath, tmpdir, log)
+                try:
+                    ids, probes = isolate_crash(job, model_path, env_label, verifier, extra_pythonpath, tmpdir, log)
+                except RuntimeError as e:
+                    entry["note"] = f"extraction failed: {e}"
+                    manifest.append(entry)
+                    continue
                 entry["note"] = f"bisection used {probes} probe(s)"
                 if ids is None:
                     entry["note"] += "; crash not reproducible from one product alone"
