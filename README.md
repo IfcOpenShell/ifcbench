@@ -125,7 +125,7 @@ suspected problem:
 | `no_geometry`         | a product has a Body-like representation but the iterator produced no shape |
 | `element_error`       | the iterator produced a shape but reported an error for it                 |
 | `mesh_invariant`      | inverted solid, inconsistent face winding, zero area, non-finite or huge bbox (`error`); non-manifold (`warn`); open mesh (`info`) |
-| `quantity_mismatch`   | mesh volume/area disagrees with quantities authored in the file (1 % for IfcOpenShell's own `--calculate-quantities` values, 5 % for vendor `Qto_*`) |
+| `quantity_mismatch`   | mesh volume/area disagrees with quantities authored in the file (IfcOpenShell's own `--calculate-quantities` values are exact, so the mesh may exceed them by at most 1 % and fall short by at most the tessellation deficit for the run's angular deflection; 5 % either way for vendor `Qto_*`) |
 | `missing_subtraction` | an element with openings has the same volume with and without subtraction, or matches the authored GrossVolume instead of NetVolume |
 
 Probes run with a timeout and an address-space limit (`timeout`,

@@ -149,6 +149,29 @@ class QuantityTests(DetectorHarness):
         report = detect.evaluate(self.conn, run_id)
         self.assertEqual(report["per_tag"]["wrong-geometry"], {"tagged": 1, "detected": 1})
 
+    def test_ifcopenshell_volume_check_is_one_sided(self):
+        v, f = cube()
+        # The cube measures 1.0; an exact value of 1.03 is a 3 % tessellation
+        # shortfall (allowed at the default angular deflection), 0.97 is a 3 %
+        # excess, which an inscribed mesh can never have.
+        run_id = self.ingest("one-sided.ifc", [
+            product_record(1, "IfcReinforcingBar", quantities={"Volume": 1.03}, author="IfcOpenShell"),
+            element_record(1, "IfcReinforcingBar", v, f),
+            product_record(2, "IfcReinforcingBar", quantities={"Volume": 0.97}, author="IfcOpenShell"),
+            element_record(2, "IfcReinforcingBar", v, f),
+            product_record(3, "IfcReinforcingBar", quantities={"Volume": 1.12}, author="IfcOpenShell"),
+            element_record(3, "IfcReinforcingBar", v, f),
+        ], exit_info={"exit_kind": "ok", "exit_code": 0, "wall_ns": 1})
+        detect.run_detectors(self.conn, run_id)
+        rows = self.findings(run_id, "quantity_mismatch")
+        self.assertEqual([r["express_id"] for r in rows], [2, 3])
+
+    def test_tessellation_deficit_follows_angular_deflection(self):
+        volume, area = detect.tessellation_deficit(0.5)
+        self.assertAlmostEqual(volume, 0.0756, places=3)
+        self.assertAlmostEqual(area, 0.0193, places=3)
+        self.assertLess(detect.tessellation_deficit(0.1)[0], 0.01)
+
     def test_vendor_quantity_within_five_percent_is_quiet(self):
         v, f = cube()
         run_id = self.ingest("vendor.ifc", [
@@ -220,6 +243,8 @@ class MatrixTests(DetectorHarness):
         self.assertEqual(detect.classify_row([set(), {"crash"}]), "regressed")
         self.assertEqual(detect.classify_row([{"crash"}, {"no_geometry"}]), "persistent")
         self.assertEqual(detect.classify_row([set(), set()]), "clean")
+        self.assertEqual(detect.classify_row([set(), {"crash"}, set()]), "fixed")
+        self.assertEqual(detect.classify_row([set(), {"crash"}, {"crash"}]), "regressed")
 
 
 class ExitClassificationTests(unittest.TestCase):

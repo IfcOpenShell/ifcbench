@@ -37,10 +37,14 @@ DEGENERATE_VOLUME_M3 = 1e-9
 CRASH_KINDS = {"segfault", "abort", "timeout", "killed", "fatal"}
 
 # Tolerances for authored quantities vs mesh. IfcOpenShell's --calculate-quantities
-# values come from the same tessellation, so they must agree tightly; vendor
-# quantities are analytic and may legitimately differ a little.
+# values are exact (BRep) while the mesh is inscribed in the curved surfaces, so
+# the mesh may only fall short of them, by at most the tessellation deficit for
+# the run's angular deflection (see tessellation_deficit); it may never exceed
+# them by more than QTO_TOL_IFCOPENSHELL. Vendor quantities are analytic and may
+# legitimately differ a little either way.
 QTO_TOL_IFCOPENSHELL = 0.01
 QTO_TOL_VENDOR = 0.05
+DEFAULT_ANGULAR_DEFLECTION = 0.5  # radians, the kernel default for mesher-angular-deflection
 # Below this relative difference two volumes are considered identical.
 SAME_VOLUME_TOL = 1e-6
 MAX_EXTENT_M = 1e5
@@ -48,6 +52,25 @@ MAX_EXTENT_M = 1e5
 
 def _rel_diff(measured: float, expected: float) -> float:
     return abs(measured - expected) / max(abs(expected), 1e-9)
+
+
+def tessellation_deficit(angular_deflection: float) -> tuple[float, float]:
+    """Largest relative (volume, area) shortfall of an inscribed tessellation
+    at this angular deflection: a full circle becomes an n-gon with
+    n = ceil(2 pi / deflection), and a doubly curved surface (sphere, torus,
+    swept disk along an arc) loses that much in both directions."""
+    n = max(3, math.ceil(2 * math.pi / angular_deflection))
+    area_1d = 1 - n / (2 * math.pi) * math.sin(2 * math.pi / n)  # n-gon vs circle area
+    length_1d = 1 - n / math.pi * math.sin(math.pi / n)  # n-gon vs circle perimeter
+    return 1 - (1 - area_1d) ** 2, 1 - (1 - length_1d) ** 2
+
+
+def run_angular_deflection(run: dict | None) -> float:
+    settings = json.loads((run or {}).get("settings_json") or "{}")
+    try:
+        return float(settings.get("mesher-angular-deflection") or DEFAULT_ANGULAR_DEFLECTION)
+    except (TypeError, ValueError):
+        return DEFAULT_ANGULAR_DEFLECTION
 
 
 def _finite(*values) -> bool:
@@ -181,7 +204,10 @@ def detect_mesh_invariant(data: dict):
 
 
 def detect_quantity_mismatch(data: dict):
-    """Mesh volume/area vs quantities authored in the file."""
+    """Mesh volume/area vs quantities authored in the file. IfcOpenShell's own
+    quantities are checked one-sidedly: the mesh may fall short by the
+    tessellation deficit but not exceed them."""
+    volume_deficit, area_deficit = tessellation_deficit(run_angular_deflection(data.get("run")))
     for model_id, products in data["products"].items():
         elements = data["elements"].get(model_id, {})
         for eid, product in products.items():
@@ -198,7 +224,8 @@ def detect_quantity_mismatch(data: dict):
             if expected_volume and expected_volume > 0 and el["volume"] is not None:
                 measured = abs(el["volume"])
                 diff = _rel_diff(measured, expected_volume)
-                if diff > tol:
+                allowed = tol if measured >= expected_volume or not ios else volume_deficit
+                if diff > allowed:
                     key = "Volume" if ios else ("NetVolume" if q.get("NetVolume") else "GrossVolume")
                     yield (model_id, eid, product["ifc_type"], "quantity_mismatch", severity,
                            measured, expected_volume,
@@ -209,7 +236,8 @@ def detect_quantity_mismatch(data: dict):
             area = q.get("Total Surface Area")
             if ios and area and area > 0 and el["surface_area"] is not None:
                 diff = _rel_diff(el["surface_area"], area)
-                if diff > tol:
+                allowed = tol if el["surface_area"] >= area else area_deficit
+                if diff > allowed:
                     yield (model_id, eid, product["ifc_type"], "quantity_mismatch", severity,
                            el["surface_area"], area,
                            f"mesh area differs {diff * 100:.1f}% from authored Total Surface Area (IfcOpenShell)")
@@ -373,16 +401,11 @@ def matrix(conn, run_ids: list[int], severities: set[str] | None = None) -> dict
 
 
 def classify_row(sets: list[set[str]]) -> str:
-    """Oldest run first. 'clean' nothing fired anywhere, 'fixed' fired only
-    in older runs, 'regressed' fired only in newer runs, 'persistent' fired
-    in the oldest and newest, 'mixed' otherwise."""
+    """Oldest run first; the status describes the newest run. 'persistent'
+    fires in the newest and the oldest, 'regressed' fires in the newest but
+    not the oldest, 'fixed' is quiet in the newest after firing in an older
+    run, 'clean' never fired."""
     flags = [bool(s) for s in sets]
-    if not any(flags):
-        return "clean"
-    if flags[0] and flags[-1]:
-        return "persistent"
-    if flags[0] and not flags[-1]:
-        return "fixed"
-    if not flags[0] and flags[-1]:
-        return "regressed"
-    return "mixed"
+    if flags[-1]:
+        return "persistent" if flags[0] else "regressed"
+    return "fixed" if any(flags) else "clean"

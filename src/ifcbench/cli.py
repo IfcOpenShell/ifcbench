@@ -627,7 +627,7 @@ def cmd_matrix(args):
         rows.append((kind, f["file"], f["tags"], cells))
     print("\nSummary: " + "  ".join(f"{k}={v}" for k, v in sorted(counts.items())))
     width = max((len(r[1]) for r in rows), default=20)
-    for kind in ("regressed", "persistent", "mixed", "fixed", "clean"):
+    for kind in ("regressed", "persistent", "fixed", "clean"):
         group = [r for r in rows if r[0] == kind]
         if not group:
             continue
