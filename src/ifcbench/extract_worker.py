@@ -89,6 +89,14 @@ def main():
         if not root.GlobalId:
             root.GlobalId = ifcopenshell.guid.new()
             fixed_guids += 1
+    # append_asset needs a project to hang contexts and units on.
+    added_project = not ifc_file.by_type("IfcProject")
+    if added_project:
+        project = ifc_file.create_entity("IfcProject", GlobalId=ifcopenshell.guid.new(), Name="ifcbench extract")
+        project.RepresentationContexts = [c for c in ifc_file.by_type("IfcGeometricRepresentationContext")
+                                          if not c.is_a("IfcGeometricRepresentationSubContext")] or None
+        units = ifc_file.by_type("IfcUnitAssignment")
+        project.UnitsInContext = units[0] if units else None
     new = extract(ifc_file, products)
     new.write(args.out)
 
@@ -105,7 +113,7 @@ def main():
             "items": representation_items(product),
         }
     print(json.dumps({"out": args.out, "schema": ifc_file.schema, "n_entities": len(list(new)),
-                      "fixed_guids": fixed_guids, "products": copied}))
+                      "fixed_guids": fixed_guids, "added_project": added_project, "products": copied}))
 
 
 if __name__ == "__main__":
