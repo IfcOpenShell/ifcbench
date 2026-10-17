@@ -101,6 +101,7 @@ def cmd_run(args):
         env_filter=args.env or None,
         model_filter=args.model,
         mode=args.mode,
+        jobs=args.jobs,
     )
 
 
@@ -621,6 +622,8 @@ def main():
                     help="filter to models containing substring")
     sp.add_argument("--mode", choices=["append", "replace", "new"], default="append",
                     help="append: reuse latest matching run and only add new models; replace: delete matching runs and rerun; new: always create a new run")
+    sp.add_argument("--jobs", type=int, default=1,
+                    help="number of probes to run concurrently (use with num_threads: 1 settings)")
     sp.set_defaults(func=cmd_run)
 
     sp = sub.add_parser("status", help="summarise DB contents")

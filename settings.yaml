@@ -66,3 +66,9 @@ settings:
     memory_limit_gb: 24
     settings:
       disable-opening-subtractions: true
+
+  - label: opencascade-sweep
+    kernel: opencascade
+    num_threads: 1
+    timeout: 60
+    memory_limit_gb: 5

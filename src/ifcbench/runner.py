@@ -15,6 +15,7 @@ import socket
 import subprocess
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from . import config, db
@@ -161,11 +162,23 @@ def run_probe(env_label: str, model_path: Path,
     return {"rc": rc, "exit_kind": kind, "exit_code": rc, "wall_ns": wall_ns}
 
 
+def _probe_model(run_id, env_label, kernel, num_threads, settings, exclude, include,
+                 timeout_s, memory_limit_gb, m, model_id):
+    stem = f"run{run_id:04d}__{m['file'].replace('/', '_')}.jsonl"
+    jsonl_out = RAW_DIR / stem
+    exit_info = run_probe(
+        env_label, MODELS_DIR / m["file"], kernel, num_threads,
+        settings, exclude, include, jsonl_out,
+        timeout_s=timeout_s, memory_limit_gb=memory_limit_gb,
+    )
+    return m, model_id, jsonl_out, exit_info
+
+
 def execute_settings(settings_path: Path, envs_path: Path, db_path: Path,
                      setting_filter: list[str] | None,
                      env_filter: list[str] | None,
                      model_filter: str | None,
-                     mode: str) -> None:
+                     mode: str, jobs: int = 1) -> None:
     settings_rows = config.load_settings(settings_path)
     if setting_filter:
         settings_rows = [r for r in settings_rows if r["label"] in setting_filter]
@@ -246,40 +259,37 @@ def execute_settings(settings_path: Path, envs_path: Path, db_path: Path,
                 print(f"\n[run #{run_id}] {label}  env={env_label}  kernel={kernel}  "
                       f"threads={num_threads}  ios={ios_version}")
 
-            processed_any = False
-
+            todo = []
             for m in models:
-                model_path = MODELS_DIR / m["file"]
                 sha = bytes.fromhex(m["sha256"]) if m.get("sha256") else None
                 model_id = db.upsert_model(
                     conn, m["file"], sha, m.get("size_bytes"), m.get("schema"),
                 )
-                conn.commit()
-
                 if reused_run and model_id in existing_model_ids:
                     print(f"  {m['file']} (skip: already in run #{run_id})")
                     continue
+                todo.append((m, model_id))
+            conn.commit()
 
-                processed_any = True
+            # Probes run in parallel; the SQLite ingest stays on this thread.
+            with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
+                futures = [
+                    pool.submit(_probe_model, run_id, env_label, kernel, num_threads, settings,
+                                exclude, include, timeout_s, memory_limit_gb, m, model_id)
+                    for m, model_id in todo
+                ]
+                for i, fut in enumerate(as_completed(futures), 1):
+                    m, model_id, jsonl_out, exit_info = fut.result()
+                    try:
+                        summary = db.ingest_jsonl(conn, run_id, model_id, jsonl_out, exit_info)
+                        ec = summary.get("element_count", "?")
+                        tt = summary.get("total_time_ns", 0) or 0
+                        print(f"  [{i}/{len(todo)}] {m['file']} ({(m.get('size_bytes') or 0) / 1024 / 1024:.1f} MB)"
+                              f"  elements={ec}  total={tt/1e9:.2f}s  {exit_info['exit_kind']}")
+                    except Exception as e:
+                        print(f"  [{i}/{len(todo)}] {m['file']} ingest failed: {e}")
 
-                stem = f"run{run_id:04d}__{m['file'].replace('/', '_')}.jsonl"
-                jsonl_out = RAW_DIR / stem
-
-                print(f"  {m['file']} ({(m.get('size_bytes') or 0) / 1024 / 1024:.1f} MB)")
-                exit_info = run_probe(
-                    env_label, model_path, kernel, num_threads,
-                    settings, exclude, include, jsonl_out,
-                    timeout_s=timeout_s, memory_limit_gb=memory_limit_gb,
-                )
-
-                try:
-                    summary = db.ingest_jsonl(conn, run_id, model_id, jsonl_out, exit_info)
-                    ec = summary.get("element_count", "?")
-                    tt = summary.get("total_time_ns", 0) or 0
-                    print(f"    elements={ec}  total={tt/1e9:.2f}s")
-                except Exception as e:
-                    print(f"    ingest failed: {e}")
-
+            processed_any = bool(todo)
             if reused_run and not processed_any:
                 print("  no new models to run")
             else:
