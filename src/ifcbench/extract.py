@@ -178,7 +178,7 @@ def extract_run(conn, run_id: int, setting: dict, out_dir: Path, models_prefix: 
     env_label = info["env_label"]
     manifest_path = out_dir / "MANIFEST.json"
     manifest: list[dict] = json.loads(manifest_path.read_text()) if manifest_path.exists() else []
-    done = {(m["source_file"], m.get("express_id")) for m in manifest}
+    done = {_job_key(m) for m in manifest}
     models = config.load_models(runner.REPO / "models.json")
 
     jobs = select_jobs(conn, run_id, detectors, per_file=per_file)
@@ -188,7 +188,7 @@ def extract_run(conn, run_id: int, setting: dict, out_dir: Path, models_prefix: 
         verifier = Verifier(env_label, setting, tmpdir)
         n_new = 0
         for job in jobs:
-            if (job["file"], job["express_id"]) in done:
+            if _job_key(job) in done:
                 continue
             if limit is not None and n_new >= limit:
                 break
@@ -254,6 +254,15 @@ def extract_run(conn, run_id: int, setting: dict, out_dir: Path, models_prefix: 
             manifest_path.write_text(json.dumps(manifest, indent=2) + "\n")
         _save_models(models)
     return manifest
+
+
+def _job_key(job_or_entry: dict) -> tuple:
+    """Crash jobs are per file; the element the bisection lands on is not
+    part of their identity."""
+    file = job_or_entry.get("source_file") or job_or_entry.get("file")
+    if job_or_entry.get("kind") in ("crash", "skip"):
+        return (file, None)
+    return (file, job_or_entry.get("express_id"))
 
 
 def _sha256(path: Path) -> str:
