@@ -31,7 +31,7 @@ def element_record(express_id, ifc_type, verts, faces, error=None):
     rec = {"kind": "element", "express_id": express_id, "ifc_type": ifc_type, "guid": f"g{express_id}",
            "time_ns": None, "error": error}
     rec.update({k: m[k] for k in ("n_verts", "n_tris", "n_edges", "is_closed", "is_edge_manifold",
-                                  "euler_char", "genus", "surface_area", "volume", "bbox_min", "bbox_max",
+                                  "n_flipped_edges", "euler_char", "genus", "surface_area", "volume", "bbox_min", "bbox_max",
                                   "centroid_mean", "centroid_area", "hash_quantised")})
     return rec
 
@@ -119,6 +119,17 @@ class MeshInvariantTests(DetectorHarness):
         self.assertEqual(by_id[1]["severity"], "error")
         self.assertLess(by_id[1]["measured"], 0)
         self.assertEqual(by_id[2]["severity"], "info")
+
+    def test_one_flipped_face_is_an_error_even_though_the_mesh_is_closed(self):
+        v, f = cube()
+        f = f[:-6] + [f[i + j] for i in range(len(f) - 6, len(f), 3) for j in (0, 2, 1)]
+        run_id = self.ingest("726--reinforcingBar--segfault--5--augmented.ifc", [
+            product_record(1, "IfcReinforcingBar"), element_record(1, "IfcReinforcingBar", v, f),
+        ], exit_info={"exit_kind": "ok", "exit_code": 0, "wall_ns": 1})
+        detect.run_detectors(self.conn, run_id)
+        (row,) = self.findings(run_id, "mesh_invariant")
+        self.assertEqual(row["severity"], "error")
+        self.assertEqual(row["measured"], 4)
 
 
 class QuantityTests(DetectorHarness):

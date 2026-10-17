@@ -38,8 +38,24 @@ class CubeTests(unittest.TestCase):
     def test_topology(self):
         self.assertTrue(self.m["is_closed"])
         self.assertTrue(self.m["is_edge_manifold"])
+        self.assertEqual(self.m["n_flipped_edges"], 0)
         self.assertEqual(self.m["euler_char"], 2)
         self.assertEqual(self.m["genus"], 0)
+
+    def test_unwelded_vertices_still_close(self):
+        verts = [c for i in range(len(self.faces)) for c in self.verts[3 * self.faces[i]:3 * self.faces[i] + 3]]
+        m = metrics.extract_all(verts, list(range(len(self.faces))))
+        self.assertEqual(m["n_verts"], 36)
+        self.assertTrue(m["is_closed"])
+        self.assertEqual(m["n_edges"], 18)
+        self.assertEqual(m["euler_char"], 2)
+        self.assertAlmostEqual(abs(m["volume"]), 1.0, places=9)
+
+    def test_flipped_face_counts_its_edges(self):
+        faces = self.faces[:-3] + [self.faces[-3], self.faces[-1], self.faces[-2]]
+        m = metrics.extract_all(self.verts, faces)
+        self.assertTrue(m["is_closed"])
+        self.assertEqual(m["n_flipped_edges"], 3)
 
     def test_integrals(self):
         self.assertAlmostEqual(self.m["surface_area"], 6.0, places=9)

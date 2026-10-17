@@ -293,6 +293,7 @@ def main():
                     "n_edges": m["n_edges"],
                     "is_closed": m["is_closed"],
                     "is_edge_manifold": m["is_edge_manifold"],
+                    "n_flipped_edges": m["n_flipped_edges"],
                     "euler_char": m["euler_char"],
                     "genus": m["genus"],
                     "surface_area": m["surface_area"],

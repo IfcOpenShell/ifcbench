@@ -124,7 +124,7 @@ suspected problem:
 | `crash`               | the probe segfaulted, aborted, timed out, was killed, or could not open the file |
 | `no_geometry`         | a product has a Body-like representation but the iterator produced no shape |
 | `element_error`       | the iterator produced a shape but reported an error for it                 |
-| `mesh_invariant`      | inverted solid, zero area, non-finite or huge bbox (`error`); non-manifold (`warn`); open mesh (`info`) |
+| `mesh_invariant`      | inverted solid, inconsistent face winding, zero area, non-finite or huge bbox (`error`); non-manifold (`warn`); open mesh (`info`) |
 | `quantity_mismatch`   | mesh volume/area disagrees with quantities authored in the file (1 % for IfcOpenShell's own `--calculate-quantities` values, 5 % for vendor `Qto_*`) |
 | `missing_subtraction` | an element with openings has the same volume with and without subtraction, or matches the authored GrossVolume instead of NetVolume |
 

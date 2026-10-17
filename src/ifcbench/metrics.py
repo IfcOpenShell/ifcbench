@@ -113,26 +113,43 @@ def centroid_area_weighted(verts, faces) -> tuple[float, float, float]:
     return (cx / total, cy / total, cz / total)
 
 
-def edge_topology(faces: Sequence[int]) -> tuple[int, bool, bool]:
-    """Return (n_edges, is_closed, is_edge_manifold).
+def weld_faces(verts: Sequence[float], faces: Sequence[int]) -> tuple[int, list[int]]:
+    """Remap face indices so vertices with identical coordinates share one
+    index. Some kernels emit one vertex per face corner, which would make
+    every mesh look open. Returns (n_unique_vertices, remapped_faces)."""
+    index: dict[tuple[float, float, float], int] = {}
+    remap = []
+    for i in range(0, len(verts), 3):
+        key = (verts[i], verts[i + 1], verts[i + 2])
+        remap.append(index.setdefault(key, len(index)))
+    return len(index), [remap[f] for f in faces]
+
+
+def edge_topology(faces: Sequence[int]) -> tuple[int, bool, bool, int]:
+    """Return (n_edges, is_closed, is_edge_manifold, n_flipped_edges).
 
     is_closed: every undirected edge has exactly 2 incident triangles.
     is_edge_manifold: every undirected edge has 1 or 2 incident triangles.
+    n_flipped_edges: edges whose two incident triangles traverse them in the
+    same direction, i.e. the faces disagree on which side is outside.
     """
     counts = defaultdict(int)
+    directed = defaultdict(int)
     for i in range(0, len(faces), 3):
         a, b, c = faces[i], faces[i + 1], faces[i + 2]
         for u, v in ((a, b), (b, c), (c, a)):
             key = (u, v) if u < v else (v, u)
             counts[key] += 1
+            directed[(u, v)] += 1
     if not counts:
-        return 0, False, True
+        return 0, False, True, 0
     n_edges = len(counts)
     max_inc = max(counts.values())
     min_inc = min(counts.values())
     is_closed = (min_inc == 2 and max_inc == 2)
     is_edge_manifold = (max_inc <= 2)
-    return n_edges, is_closed, is_edge_manifold
+    n_flipped = sum(1 for (u, v), n in counts.items() if n == 2 and (directed[(u, v)] == 2 or directed[(v, u)] == 2))
+    return n_edges, is_closed, is_edge_manifold, n_flipped
 
 
 def euler_characteristic(v: int, e: int, f: int) -> int:
@@ -182,6 +199,7 @@ def extract_all(verts: Sequence[float], faces: Sequence[int]) -> dict:
             "n_edges": 0,
             "is_closed": None,
             "is_edge_manifold": None,
+            "n_flipped_edges": None,
             "euler_char": None,
             "genus": None,
             "surface_area": None,
@@ -193,8 +211,9 @@ def extract_all(verts: Sequence[float], faces: Sequence[int]) -> dict:
             "hash_quantised": None,
         }
     bb_min, bb_max = bbox(verts)
-    n_edges, closed, edge_man = edge_topology(faces)
-    euler = euler_characteristic(v, n_edges, f)
+    n_unique, welded = weld_faces(verts, faces)
+    n_edges, closed, edge_man, n_flipped = edge_topology(welded)
+    euler = euler_characteristic(n_unique, n_edges, f)
     g = genus(euler, closed, edge_man)
     area = surface_area(verts, faces)
     vol = signed_volume(verts, faces) if closed else None
@@ -204,6 +223,7 @@ def extract_all(verts: Sequence[float], faces: Sequence[int]) -> dict:
         "n_edges": n_edges,
         "is_closed": closed,
         "is_edge_manifold": edge_man,
+        "n_flipped_edges": n_flipped,
         "euler_char": euler,
         "genus": g,
         "surface_area": area,

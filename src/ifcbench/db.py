@@ -71,6 +71,7 @@ CREATE TABLE IF NOT EXISTS elements (
 
     is_closed         INTEGER,
     is_edge_manifold  INTEGER,
+    n_flipped_edges   INTEGER,
     euler_char        INTEGER,
     genus             INTEGER,
 
@@ -134,6 +135,9 @@ MIGRATIONS = {
     },
     "runs": {
         "exclude_json": "TEXT",
+    },
+    "elements": {
+        "n_flipped_edges": "INTEGER",
     },
 }
 
@@ -861,7 +865,7 @@ def compare_run_model_summary(conn, baseline_run_id: int, subject_run_id: int,
 _ELEMENT_COLS = (
     "run_id", "model_id", "express_id", "ifc_type", "guid",
     "n_verts", "n_tris", "n_edges", "n_meshes",
-    "is_closed", "is_edge_manifold", "euler_char", "genus",
+    "is_closed", "is_edge_manifold", "n_flipped_edges", "euler_char", "genus",
     "surface_area", "volume",
     "bbox_min_x", "bbox_min_y", "bbox_min_z",
     "bbox_max_x", "bbox_max_y", "bbox_max_z",
@@ -947,6 +951,7 @@ def ingest_jsonl(conn, run_id: int, model_id: int, jsonl_path: Path,
                 rec.get("n_edges"), rec.get("n_meshes"),
                 int(rec["is_closed"]) if rec.get("is_closed") is not None else None,
                 int(rec["is_edge_manifold"]) if rec.get("is_edge_manifold") is not None else None,
+                rec.get("n_flipped_edges"),
                 rec.get("euler_char"), rec.get("genus"),
                 rec.get("surface_area"), rec.get("volume"),
                 bb_min[0], bb_min[1], bb_min[2],

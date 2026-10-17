@@ -68,11 +68,12 @@ def load_run(conn, run_id: int) -> dict:
 
     elements = defaultdict(dict)
     for row in conn.execute(
-        "SELECT model_id, express_id, ifc_type, n_verts, n_tris, is_closed, is_edge_manifold, "
+        "SELECT model_id, express_id, ifc_type, n_verts, n_tris, is_closed, is_edge_manifold, n_flipped_edges, "
         "surface_area, volume, bbox_min_x, bbox_min_y, bbox_min_z, bbox_max_x, bbox_max_y, bbox_max_z, "
         "error FROM elements WHERE run_id = ?", (run_id,)):
         rec = dict(zip(
             ["model_id", "express_id", "ifc_type", "n_verts", "n_tris", "is_closed", "is_edge_manifold",
+             "n_flipped_edges",
              "surface_area", "volume", "min_x", "min_y", "min_z", "max_x", "max_y", "max_z", "error"], row))
         elements[rec["model_id"]][rec["express_id"]] = rec
 
@@ -156,6 +157,10 @@ def detect_mesh_invariant(data: dict):
             if el["is_closed"] and el["volume"] is not None and el["volume"] < 0:
                 yield (model_id, eid, el["ifc_type"], "mesh_invariant", "error",
                        el["volume"], None, "closed mesh with negative volume (inverted winding)")
+            elif el["n_flipped_edges"]:
+                yield (model_id, eid, el["ifc_type"], "mesh_invariant", "error",
+                       el["n_flipped_edges"], 0,
+                       "inconsistent face winding (edges whose two triangles disagree on orientation)")
             elif el["is_edge_manifold"] == 0:
                 yield (model_id, eid, el["ifc_type"], "mesh_invariant", "warn",
                        None, None, "non-manifold edges (an edge shared by more than two triangles)")
