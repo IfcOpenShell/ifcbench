@@ -68,6 +68,7 @@ INVALID_INPUT_CODES = {
     "GEO170": "self-intersections in face set", "GEO188": "non-manifold first boolean operand",
     "GEO189": "non-manifold first boolean operand", "GEO191": "non-manifold first boolean operand",
     "GEO204": "self-intersecting directrix", "GEO208": "gap in wire closed with extra segment",
+    "GEO329": "revolution axis intersects swept area",
     "GEO211": "gap in wire closed with extra segment", "GEO213": "non-manifold curve segments",
     "GEO214": "curve segments do not join", "GEO215": "degenerate face boundary",
     "GEO226": "wire not closed", "GEO227": "self-intersecting wire", "GEO229": "self-intersecting wire",
