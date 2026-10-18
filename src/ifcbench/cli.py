@@ -111,7 +111,8 @@ def cmd_report(args):
     conn = db.connect(Path(args.db))
     data = report.build(conn, args.run_id, Path(args.issues) if args.issues else None,
                         evidence_path=Path(args.evidence) if args.evidence else None,
-                        claims_path=Path(args.claims) if args.claims else None)
+                        claims_path=Path(args.claims) if args.claims else None,
+                        previews_dir=Path(args.previews) if args.previews else None)
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(report.render_html(data, args.title))
@@ -119,6 +120,16 @@ def cmd_report(args):
     for key in ("status", "primary", "invalid"):
         if data["counts"].get(key):
             print(f"  {key}: " + ", ".join(f"{k}={v}" for k, v in sorted(data["counts"][key].items(), key=lambda kv: -kv[1])))
+
+
+def cmd_preview(args):
+    from . import preview
+
+    conn = db.connect(Path(args.db))
+    manifest = preview.render_run(conn, args.run_id, args.env, Path(args.out_dir), jobs=args.jobs,
+                                  prefix=args.prefix, timeout_s=args.timeout)
+    ok = sum(1 for e in manifest.values() if not e.get("error"))
+    print(f"{ok}/{len(manifest)} preview(s) in {args.out_dir}")
 
 
 def cmd_extract(args):
@@ -683,9 +694,20 @@ def main():
     sp.add_argument("--issues", default="results/issues.json", help="issue cache from scripts/fetch_issue_states.py")
     sp.add_argument("--evidence", default=None, help="kernel log + validator output from scripts/collect_evidence.py")
     sp.add_argument("--claims", default=None, help="per-issue validity verdicts read from the GitHub threads")
+    sp.add_argument("--previews", default=None, help="directory written by `ifcbench preview` (previews.json + svg)")
     sp.add_argument("--title", default="ifcbench corpus report")
     sp.add_argument("--out", required=True)
     sp.set_defaults(func=cmd_report)
+
+    sp = sub.add_parser("preview", help="render an SVG sheet per model of a run, findings highlighted")
+    sp.add_argument("--db", default="results/results.sqlite")
+    sp.add_argument("--run-id", type=int, required=True)
+    sp.add_argument("--env", required=True)
+    sp.add_argument("--out-dir", default="results/reports/previews")
+    sp.add_argument("--prefix", default=None, help="only models whose file starts with this")
+    sp.add_argument("--jobs", type=int, default=4)
+    sp.add_argument("--timeout", type=int, default=300)
+    sp.set_defaults(func=cmd_preview)
 
     sp = sub.add_parser("status", help="summarise DB contents")
     sp.add_argument("--db", default="results/results.sqlite")

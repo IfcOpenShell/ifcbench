@@ -194,7 +194,8 @@ def issue_number(file: str) -> int | None:
 
 def build(conn, run_ids: list[int], issues_path: Path | None = None,
           severities: tuple[str, ...] = ("error", "warn"), max_findings_per_file: int = 60,
-          evidence_path: Path | None = None, claims_path: Path | None = None) -> dict:
+          evidence_path: Path | None = None, claims_path: Path | None = None,
+          previews_dir: Path | None = None) -> dict:
     """Collect everything the page needs. `run_ids` oldest first; the last
     one is the live run. `evidence_path` is scripts/collect_evidence.py output
     (kernel log + validator per file), `claims_path` the per-issue verdicts
@@ -212,6 +213,9 @@ def build(conn, run_ids: list[int], issues_path: Path | None = None,
         issues = json.loads(Path(issues_path).read_text())
     evidence = json.loads(Path(evidence_path).read_text()) if evidence_path and Path(evidence_path).exists() else {}
     claims = json.loads(Path(claims_path).read_text()) if claims_path and Path(claims_path).exists() else {}
+    previews = {}
+    if previews_dir and (Path(previews_dir) / "previews.json").exists():
+        previews = json.loads((Path(previews_dir) / "previews.json").read_text())
     manifest_path = Path(__file__).resolve().parent.parent.parent / "models.json"
     manifest = config.load_models(manifest_path) if manifest_path.exists() else {}
 
@@ -265,6 +269,7 @@ def build(conn, run_ids: list[int], issues_path: Path | None = None,
             "issue": {"number": number, **(issue or {})} if number else None,
             "findings": findings,
             "invalid": invalid_evidence(evidence.get(file), claims.get(str(number)) if number else None),
+            "preview": previews.get(file),
         })
 
     counts = {
@@ -275,6 +280,7 @@ def build(conn, run_ids: list[int], issues_path: Path | None = None,
     }
     return {"runs": runs, "files": files, "counts": {k: dict(v) for k, v in counts.items()},
             "error_types": ERROR_TYPES, "severities": list(severities), "has_evidence": bool(evidence),
+            "previews_dir": Path(previews_dir).name if previews else None,
             "invalid_codes": INVALID_INPUT_CODES, "max_evidence_badges": MAX_EVIDENCE_BADGES}
 
 
@@ -320,6 +326,8 @@ tr.row { cursor:pointer; } tr.row:hover { background:var(--card); }
 .open { color:var(--ok); font-weight:600; } .closed { color:var(--muted); }
 .strip span { display:inline-block; min-width:28px; text-align:center; padding:0 4px; border-radius:3px; background:var(--card); margin-right:2px; font-size:12px; }
 .strip span.bad { background:var(--err); color:#fff; }
+.thumb { width:120px; height:auto; display:block; background:#f3efe3; border:1px solid var(--line); border-radius:3px; }
+.sheet { max-width:100%; height:auto; display:block; margin:8px 0; border:1px solid var(--line); }
 .badge.ev { border-color:var(--err); color:var(--err); } .badge.val { border-color:var(--warn); color:var(--warn); }
 .badge.claim { border-color:var(--info); color:var(--info); } .nolog { color:var(--err); font-weight:600; }
 .detail { background:var(--card); }
@@ -446,21 +454,32 @@ function detail(f) {
       `<td class="mono">${fmt(x.expected)}</td><td>${esc(x.detail)}</td></tr>`).join("") + `</table>` : `<div class="small">no findings on the live run</div>`;
   const more = f.n_findings > f.findings.length ? `<div class="small">showing the first ${f.findings.length} of ${f.n_findings} findings</div>` : "";
   const meta = Object.entries(f.meta || {}).map(([k, v]) => `<div class="small"><b>${esc(k)}</b>: ${/^https?:/.test(v) ? `<a href="${esc(v)}" target="_blank">${esc(v)}</a>` : esc(v)}</div>`).join("");
-  return `<div class="small mono">${esc(f.file)} · ${f.schema||"?"} · ${((f.size_bytes||0)/1e6).toFixed(2)} MB${f.issue?.title ? " · "+esc(f.issue.title) : ""}</div>${meta}${runsTbl}<br>${findTbl}${more}${DATA.has_evidence ? invalidDetail(f) : ""}`;
+  return `<div class="small mono">${esc(f.file)} · ${f.schema||"?"} · ${((f.size_bytes||0)/1e6).toFixed(2)} MB${f.issue?.title ? " · "+esc(f.issue.title) : ""}</div>${meta}${sheet(f)}${runsTbl}<br>${findTbl}${more}${DATA.has_evidence ? invalidDetail(f) : ""}`;
+}
+
+function previewSrc(f) { return f.preview?.svg ? `${DATA.previews_dir}/${f.preview.svg}` : null; }
+function thumbCell(f) {
+  const src = previewSrc(f);
+  if (src) return `<td><img class="thumb" loading="lazy" src="${esc(src)}" alt="" title="products=${f.preview.products} highlighted=${(f.preview.highlighted||[]).length}"></td>`;
+  return `<td class="small">${f.preview?.error ? "preview " + esc(f.preview.error) : ""}</td>`;
+}
+function sheet(f) {
+  const src = previewSrc(f);
+  return src ? `<a href="${esc(src)}" target="_blank"><img class="sheet" loading="lazy" src="${esc(src)}" alt=""></a>` : "";
 }
 
 function rowHtml(f) {
   const open = openRows.has(f.file);
-  return `<tr class="row" data-f="${esc(f.file)}"><td class="mono">${esc(f.file.split("/").pop())}</td>` +
+  return `<tr class="row" data-f="${esc(f.file)}">` + (DATA.previews_dir ? thumbCell(f) : "") + `<td class="mono">${esc(f.file.split("/").pop())}</td>` +
     `<td class="s-${f.status}">${f.status}</td>` +
     `<td>${f.error_types.map(t => `<span class="badge">${esc(LABELS[t]||t)}</span>`).join("")}</td>` +
     `<td class="hide-sm">${f.tags.map(t => `<span class="badge">${esc(t)}</span>`).join("")}</td>` +
     `<td>${issueCell(f)}</td>` + (DATA.has_evidence ? `<td>${invalidCell(f)}</td>` : "") + `<td>${strip(f)}</td></tr>` +
-    (open ? `<tr class="detail"><td colspan="${DATA.has_evidence ? 7 : 6}">${detail(f)}</td></tr>` : "");
+    (open ? `<tr class="detail"><td colspan="${6 + (DATA.has_evidence ? 1 : 0) + (DATA.previews_dir ? 1 : 0)}">${detail(f)}</td></tr>` : "");
 }
 
 function table(list) {
-  const head = [["file","file"],["status","status"],["error types","primary"],["file name tags","tags"],["issue","issue"]]
+  const head = (DATA.previews_dir ? [["preview",""]] : []).concat([["file","file"],["status","status"],["error types","primary"],["file name tags","tags"],["issue","issue"]])
     .concat(DATA.has_evidence ? [["Is Invalid?","invalid"]] : [])
     .concat([["versions " + runs.map(r=>String(r.ios_version||"?").split(" ")[0]).join(" → "),""]]);
   return `<table><thead><tr>${head.map(([l,k]) => `<th data-k="${k}" class="${k==="tags"?"hide-sm":""}">${esc(l)}${k===sortKey?(sortDir>0?" ▲":" ▼"):""}</th>`).join("")}</tr></thead><tbody>` +

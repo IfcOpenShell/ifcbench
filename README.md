@@ -113,6 +113,13 @@ Artifacts are written under `results/inspect/.../` by default:
 setting uses `cpu_count`, because single-element debugging is easier to reason
 about and less brittle that way. Override with `--num-threads` if needed.
 
+`ifcbench preview --db results/detect.sqlite --run-id 14 --env ios-dm-local --out-dir results/reports/previews`
+renders one SVG sheet per model of a run (isometric plus front/top/side, every
+product, elements with findings in red/orange, openings and spaces as outlines)
+using the same projection as `inspect-shape`; pass the directory to
+`ifcbench report --previews` for a thumbnail column and the full sheet in the
+detail panel.
+
 ## Detect geometry issues
 
 `ifcbench detect` turns one run (plus an optional sibling run made with

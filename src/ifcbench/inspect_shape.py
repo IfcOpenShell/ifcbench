@@ -105,25 +105,6 @@ def write_obj(path: Path, verts: list[float], faces: list[int]) -> None:
             f.write(f"f {a + 1} {b + 1} {c + 1}\n")
 
 
-def bbox_extents(verts: list[float]) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
-    return metrics.bbox(verts)
-
-
-def center_and_scale(verts: list[float]) -> tuple[list[tuple[float, float, float]], float]:
-    bb_min, bb_max = bbox_extents(verts)
-    cx = (bb_min[0] + bb_max[0]) / 2.0
-    cy = (bb_min[1] + bb_max[1]) / 2.0
-    cz = (bb_min[2] + bb_max[2]) / 2.0
-    dx = bb_max[0] - bb_min[0]
-    dy = bb_max[1] - bb_min[1]
-    dz = bb_max[2] - bb_min[2]
-    extent = max(dx, dy, dz, 1.0)
-    pts = []
-    for x, y, z in chunk3(verts):
-        pts.append(((x - cx) / extent, (y - cy) / extent, (z - cz) / extent))
-    return pts, extent
-
-
 def rotate_xyz(point: tuple[float, float, float], rx_deg: float, ry_deg: float, rz_deg: float) -> tuple[float, float, float]:
     x, y, z = point
     rx = math.radians(rx_deg)
@@ -141,80 +122,101 @@ def rotate_xyz(point: tuple[float, float, float], rx_deg: float, ry_deg: float, 
     return (x, y, z)
 
 
-def project_view(
-    verts: list[float],
-    faces: list[int],
-    title: str,
-    rx_deg: float,
-    ry_deg: float,
-    rz_deg: float,
-    ox: float,
-    oy: float,
-    size: float,
-) -> str:
-    pts, _extent = center_and_scale(verts)
-    rotated = [rotate_xyz(p, rx_deg, ry_deg, rz_deg) for p in pts]
-    projected = [(x, -y, z) for x, y, z in rotated]
-    scaled = [
-        (ox + size * (0.5 + 0.9 * x), oy + size * (0.5 + 0.9 * y), z)
-        for x, y, z in projected
-    ]
+# Polygon styles by group style key; emitted once as CSS so each polygon only carries a class.
+STYLE_CSS = ('<style>polygon{stroke-width:.6}.n{fill:#d9c27a;fill-opacity:.55;stroke:#5b4b22}'
+             '.e{fill:#e05252;fill-opacity:.6;stroke:#7a1c1c}.w{fill:#f0a640;fill-opacity:.6;stroke:#7a4a0c}'
+             '.g{fill:none;stroke:#9a9a9a}</style>')
+STYLE_CLASS = {"normal": "n", "error": "e", "warn": "w", "ghost": "g"}
 
+
+def _normalise(groups: list[dict]) -> list[list[tuple[float, float, float]]]:
+    """Centre and scale every group's vertices with one shared transform so
+    the products keep their relative placement."""
+    all_verts: list[float] = []
+    for g in groups:
+        all_verts.extend(g["verts"])
+    bb_min, bb_max = metrics.bbox(all_verts)
+    centre = [(bb_min[i] + bb_max[i]) / 2.0 for i in range(3)]
+    extent = max(bb_max[0] - bb_min[0], bb_max[1] - bb_min[1], bb_max[2] - bb_min[2], 1e-9)
+    return [[((x - centre[0]) / extent, (y - centre[1]) / extent, (z - centre[2]) / extent)
+             for x, y, z in chunk3(g["verts"])] for g in groups]
+
+
+def _triangles(groups: list[dict], pts: list[list[tuple[float, float, float]]], max_tris: int):
+    """(group index, ia, ib, ic) for every triangle; the largest ones are
+    kept when there are more than max_tris so the silhouette survives."""
     tris = []
-    for i in range(0, len(faces), 3):
-        ia, ib, ic = faces[i], faces[i + 1], faces[i + 2]
-        pa = scaled[ia]
-        pb = scaled[ib]
-        pc = scaled[ic]
-        depth = (pa[2] + pb[2] + pc[2]) / 3.0
-        tris.append((depth, pa, pb, pc))
-    tris.sort(key=lambda item: item[0])
+    for gi, g in enumerate(groups):
+        p = pts[gi]
+        for ia, ib, ic in chunk3(g["faces"]):
+            if max(ia, ib, ic) >= len(p):
+                continue
+            a, b, c = p[ia], p[ib], p[ic]
+            ux, uy, uz = b[0] - a[0], b[1] - a[1], b[2] - a[2]
+            vx, vy, vz = c[0] - a[0], c[1] - a[1], c[2] - a[2]
+            area2 = (uy * vz - uz * vy) ** 2 + (uz * vx - ux * vz) ** 2 + (ux * vy - uy * vx) ** 2
+            tris.append((area2, gi, ia, ib, ic))
+    if len(tris) > max_tris:
+        tris.sort(key=lambda t: -t[0])
+        tris = tris[:max_tris]
+    return [t[1:] for t in tris]
 
-    parts = [
-        f'<rect x="{ox:.1f}" y="{oy:.1f}" width="{size:.1f}" height="{size:.1f}" fill="#fbfaf5" stroke="#d9d3c3"/>',
-        f'<text x="{ox + 12:.1f}" y="{oy + 22:.1f}" font-size="14" font-family="monospace" fill="#3b3428">{title}</text>',
-    ]
-    for _depth, pa, pb, pc in tris:
-        points = " ".join(f"{p[0]:.1f},{p[1]:.1f}" for p in (pa, pb, pc))
-        parts.append(
-            f'<polygon points="{points}" fill="#d9c27a" fill-opacity="0.55" stroke="#5b4b22" stroke-width="0.8"/>'
-        )
+
+def _view(groups, pts, tris, title, rx, ry, rz, ox, oy, size) -> str:
+    rotated = [[rotate_xyz(p, rx, ry, rz) for p in group_pts] for group_pts in pts]
+    scaled = [[(ox + size * (0.5 + 0.9 * x), oy + size * (0.5 - 0.9 * y), z) for x, y, z in group_pts]
+              for group_pts in rotated]
+    polys = []
+    for gi, ia, ib, ic in tris:
+        pa, pb, pc = scaled[gi][ia], scaled[gi][ib], scaled[gi][ic]
+        polys.append(((pa[2] + pb[2] + pc[2]) / 3.0, gi, pa, pb, pc))
+    polys.sort(key=lambda item: item[0])
+    parts = [f'<rect x="{ox:.1f}" y="{oy:.1f}" width="{size:.1f}" height="{size:.1f}" fill="#fbfaf5" stroke="#d9d3c3"/>',
+             f'<text x="{ox + 8:.1f}" y="{oy + 16:.1f}" font-size="12" font-family="monospace" fill="#3b3428">{title}</text>']
+    for _depth, gi, pa, pb, pc in polys:
+        cls = STYLE_CLASS.get(groups[gi].get("style", "normal"), "n")
+        points = " ".join(f"{p[0]:.0f},{p[1]:.0f}" for p in (pa, pb, pc))
+        parts.append(f'<polygon class="{cls}" points="{points}"/>')
     return "\n".join(parts)
 
 
-def write_preview_svg(path: Path, payload: dict) -> None:
-    verts = payload["verts"]
-    faces = payload["faces"]
-    size = 280.0
-    gap = 20.0
-    width = 2 * size + 3 * gap
-    height = 2 * size + 3 * gap + 40.0
-    views = [
-        ("front", 0.0, 0.0, 0.0),
-        ("top", 90.0, 0.0, 0.0),
-        ("side", 0.0, 90.0, 0.0),
-        ("iso", 35.264, 45.0, 0.0),
-    ]
-
+def render_sheet(groups: list[dict], header: str, max_tris: int = 2500) -> str:
+    """One SVG for a set of meshes: a large isometric view with front, top and
+    side views stacked beside it. `groups` are dicts with verts, faces and a
+    style key (normal / error / warn / ghost); the transform is shared so the
+    products keep their relative placement."""
+    groups = [g for g in groups if g["verts"] and g["faces"]]
+    big, small, gap, top = 420.0, 132.0, 12.0, 44.0
+    width = gap + big + gap + small + gap
+    height = top + big + gap + 16.0
     cells = []
-    for idx, (title, rx, ry, rz) in enumerate(views):
-        col = idx % 2
-        row = idx // 2
-        ox = gap + col * (size + gap)
-        oy = gap + row * (size + gap) + 40.0
-        cells.append(project_view(verts, faces, title, rx, ry, rz, ox, oy, size))
+    if groups:
+        pts = _normalise(groups)
+        tris = _triangles(groups, pts, max_tris)
+        cells.append(_view(groups, pts, tris, "iso", 35.264, 45.0, 0.0, gap, top, big))
+        small_tris = _triangles(groups, pts, max_tris // 3) if len(tris) > max_tris // 3 else tris
+        for i, (title, rx, ry, rz) in enumerate((("front", 0.0, 0.0, 0.0), ("top", 90.0, 0.0, 0.0),
+                                                 ("side", 0.0, 90.0, 0.0))):
+            cells.append(_view(groups, pts, small_tris, title, rx, ry, rz, gap + big + gap, top + i * (small + gap), small))
+    else:
+        cells.append(f'<text x="{gap:.0f}" y="{top + 40:.0f}" font-size="14" font-family="monospace" fill="#7a1c1c">'
+                     "no triangulated geometry</text>")
+    ly = height - 8
+    legend = ('<g font-size="11" font-family="monospace" fill="#3b3428">'
+              f'<rect x="{width - 230:.0f}" y="{ly - 10:.0f}" width="10" height="10" fill="#e05252"/><text x="{width - 216:.0f}" y="{ly:.0f}">error</text>'
+              f'<rect x="{width - 170:.0f}" y="{ly - 10:.0f}" width="10" height="10" fill="#f0a640"/><text x="{width - 156:.0f}" y="{ly:.0f}">warn</text>'
+              f'<rect x="{width - 110:.0f}" y="{ly - 10:.0f}" width="10" height="10" fill="none" stroke="#9a9a9a"/><text x="{width - 96:.0f}" y="{ly:.0f}">opening/space</text></g>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:.0f}" height="{height:.0f}" '
+            f'viewBox="0 0 {width:.0f} {height:.0f}">\n{STYLE_CSS}\n<rect width="100%" height="100%" fill="#f3efe3"/>\n'
+            f'<text x="{gap:.0f}" y="26" font-size="14" font-family="monospace" fill="#2b2418">{header}</text>\n'
+            f"{legend}\n{os.linesep.join(cells)}\n</svg>\n")
 
-    header = (
-        f"{payload['ifc_type']} #{payload['express_id']}  "
-        f"{payload['kernel']}  verts={payload['metrics']['n_verts']}  tris={payload['metrics']['n_tris']}"
-    )
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width:.0f}" height="{height:.0f}" viewBox="0 0 {width:.0f} {height:.0f}">
-<rect width="100%" height="100%" fill="#f3efe3"/>
-<text x="20" y="26" font-size="18" font-family="monospace" fill="#2b2418">{header}</text>
-{os.linesep.join(cells)}
-</svg>
-"""
-    path.write_text(svg)
+
+def write_preview_svg(path: Path, payload: dict) -> None:
+    header = (f"{payload['ifc_type']} #{payload['express_id']}  {payload['kernel']}  "
+              f"verts={payload['metrics']['n_verts']}  tris={payload['metrics']['n_tris']}")
+    group = {"verts": payload["verts"], "faces": payload["faces"], "style": "normal"}
+    path.write_text(render_sheet([group], header))
 
 
 def parse_args() -> argparse.Namespace:
