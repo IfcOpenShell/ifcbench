@@ -664,7 +664,7 @@ def main():
     sp.add_argument("--env", action="append", default=[],
                     help="filter to specific env label(s); repeat to select multiple")
     sp.add_argument("--model", default=None,
-                    help="filter to models containing substring")
+                    help="filter to models containing substring; a leading ^ anchors it to the start of the path")
     sp.add_argument("--mode", choices=["append", "replace", "new"], default="append",
                     help="append: reuse latest matching run and only add new models; replace: delete matching runs and rerun; new: always create a new run")
     sp.add_argument("--jobs", type=int, default=1,
@@ -760,7 +760,7 @@ def main():
     sp.add_argument("run_baseline", type=int)
     sp.add_argument("run_subject", type=int)
     sp.add_argument("--model", default=None,
-                    help="filter to models containing substring")
+                    help="filter to models containing substring; a leading ^ anchors it to the start of the path")
     sp.add_argument("--limit", type=int, default=20)
     sp.add_argument("--bbox-tol", type=float, default=1e-4)
     sp.add_argument("--centroid-tol", type=float, default=2e-4)

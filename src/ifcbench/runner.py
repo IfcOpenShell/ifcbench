@@ -45,7 +45,10 @@ def resolve_models(model_filter: str | None) -> list[dict]:
         sys.exit(1)
     items = list(manifest.values())
     if model_filter:
-        items = [m for m in items if model_filter in m["file"]]
+        if model_filter.startswith("^"):
+            items = [m for m in items if m["file"].startswith(model_filter[1:])]
+        else:
+            items = [m for m in items if model_filter in m["file"]]
     items = [m for m in items if (MODELS_DIR / m["file"]).exists()]
     return sorted(items, key=lambda m: m.get("size_bytes") or 0)
 
