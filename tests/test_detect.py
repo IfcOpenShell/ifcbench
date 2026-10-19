@@ -242,7 +242,7 @@ class MatrixTests(DetectorHarness):
         self.assertEqual(detect.classify_row(report["files"][0]["fired"]), "resolved")
         self.assertEqual(detect.classify_row([set(), {"crash"}]), "regressed")
         self.assertEqual(detect.classify_row([{"crash"}, {"no_geometry"}]), "persistent")
-        self.assertEqual(detect.classify_row([set(), set()]), "resolved")
+        self.assertEqual(detect.classify_row([set(), set()]), "clean")
         self.assertEqual(detect.classify_row([set(), {"crash"}, set()]), "resolved")
         self.assertEqual(detect.classify_row([set(), {"crash"}, {"crash"}]), "regressed")
 

@@ -635,7 +635,7 @@ def cmd_matrix(args):
     for f in report["files"]:
         kind = detect.classify_row(f["fired"])
         counts[kind] = counts.get(kind, 0) + 1
-        if kind == "resolved" and not args.all:
+        if kind in ("resolved", "clean") and not args.all:
             continue
         cells = ["+".join(short.get(d, d) for d in sorted(s)) or "-" for s in f["fired"]]
         rows.append((kind, f["file"], f["tags"], cells))

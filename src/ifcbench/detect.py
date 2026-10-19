@@ -403,8 +403,9 @@ def matrix(conn, run_ids: list[int], severities: set[str] | None = None) -> dict
 def classify_row(sets: list[set[str]]) -> str:
     """Oldest run first; the status describes the newest run. 'persistent'
     fires in the newest and the oldest, 'regressed' fires in the newest but
-    not the oldest, 'resolved' is quiet in the newest."""
+    not the oldest, 'resolved' is quiet in the newest after firing before,
+    'clean' never fired."""
     flags = [bool(s) for s in sets]
     if flags[-1]:
         return "persistent" if flags[0] else "regressed"
-    return "resolved"
+    return "resolved" if any(flags) else "clean"
