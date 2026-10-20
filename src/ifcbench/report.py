@@ -116,6 +116,23 @@ def validator_is_geometric(st: dict) -> bool:
     return attribute.rsplit(".", 1)[-1] not in NON_GEOMETRIC_ATTRIBUTES
 
 
+def accepts_errors(file: str) -> bool:
+    """`338--buildingElementProxy--segfault--accept-errors.ifc`: the file is known to be
+    invalid and whatever the kernel makes of it, short of crashing, is accepted."""
+    return "accept-errors" in file.rsplit("/", 1)[-1].lower()
+
+
+def file_status(file: str, sets: list[set[str]], live_findings: list[dict]) -> str:
+    """classify_row(), except that an accept-errors file counts as resolved unless
+    the newest run crashed on it."""
+    status = detect.classify_row(sets)
+    if status == "clean":
+        return "resolved"
+    if accepts_errors(file) and not any(f["detector"] == "crash" for f in live_findings):
+        return "resolved"
+    return status
+
+
 def invalid_evidence(ev: dict | None, claim: dict | None) -> dict:
     """Combine the kernel log, the validator statements and the issue-thread
     verdict for one file into what the 'Is Invalid?' column shows."""
@@ -254,6 +271,7 @@ def build(conn, run_ids: list[int], issues_path: Path | None = None,
                 types.append(f["type"])
         types.sort(key=lambda t: ERROR_PRIORITY[t])
         n_findings = len(findings)
+        status = file_status(file, sets, findings)
         findings = findings[:max_findings_per_file]
         number = issue_number(file)
         issue = issues.get(str(number)) if number else None
@@ -263,7 +281,7 @@ def build(conn, run_ids: list[int], issues_path: Path | None = None,
             "meta": {k: meta.get(k) for k in ("source", "license", "notes") if meta.get(k)},
             "tags": sorted(detect.tags_from_name(file) | set(meta.get("tags") or [])),
             # the page does not separate files that never fired from files that stopped firing
-            "status": "resolved" if detect.classify_row(sets) == "clean" else detect.classify_row(sets),
+            "status": status,
             "fired": [sorted(s) for s in sets],
             "error_types": types,
             "primary": types[0] if types else None,
