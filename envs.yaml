@@ -59,3 +59,23 @@ envs:
       paths:
         - /home/dion/Projects/ios-dm/src/ifcopenshell-python
         - /home/dion/Projects/ios-dm/build/ifcwrap
+
+  # Integration of the open geometry-fix PRs (PR #10008, branch wip/claude-detect-fixes-837),
+  # built in a scratch worktree; run with LD_PRELOAD of the patched BRepFill_Sweep for #10007.
+  - label: ios-integration-837
+    python: python3.13
+    install:
+      pip: ["numpy", "typing_extensions"]
+      paths:
+        - /tmp/claude-1000/-home-dion-Projects-ios-dm/bc24f672-3c9d-4412-8c81-97366af10ba1/scratchpad/wt-integration/src/ifcopenshell-python
+        - /tmp/claude-1000/-home-dion-Projects-ios-dm/bc24f672-3c9d-4412-8c81-97366af10ba1/scratchpad/wt-integration/build/ifcwrap
+
+  # Scratch worktree used to rework the open geometry PRs (2026-11-14); which branch is
+  # checked out there changes between runs, see the run notes.
+  - label: ios-pr-scratch
+    python: python3.13
+    install:
+      pip: ["numpy", "typing_extensions"]
+      paths:
+        - /tmp/claude-1000/-home-dion-Projects-ios-dm/bc24f672-3c9d-4412-8c81-97366af10ba1/scratchpad/wt-pr/src/ifcopenshell-python
+        - /tmp/claude-1000/-home-dion-Projects-ios-dm/bc24f672-3c9d-4412-8c81-97366af10ba1/scratchpad/build-pr/ifcwrap
