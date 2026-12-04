@@ -123670,7 +123670,8 @@
       "size_bytes": 440018,
       "schema": "IFC2X3",
       "visibility": "private",
-      "tags": []
+      "tags": [],
+      "notes": "Wall parts #349/#564/#762 are fixed by the OCCT patch in PR #10435 (nearly-coplanar faces are tangent; run 48 = TKBO substituted via LD_LIBRARY_PATH, matches the authored quantities exactly). The remaining non-manifold warnings are on the three IfcWindows (#3281/#6910/#9996): their Body is a SurfaceModel of several IfcFacetedBreps sharing edges, so the mesh is non-manifold by authoring; CGAL agrees. Not a kernel defect."
     },
     {
       "file": "ifcopenshell-files/1948--wall--wrong-geometry.ifc",
@@ -123958,7 +123959,8 @@
       "size_bytes": 44124,
       "schema": "IFC2X3",
       "visibility": "private",
-      "tags": []
+      "tags": [],
+      "notes": "With the #10435 OCCT patch (run 48) OCCT and CGAL agree exactly (9.8692 m3 / 83.1533 m2); the authored '(IfcOpenShell)' reference 9.7404 / 82.0239 is stale, so the volume-mismatch finding is against the reference, not the geometry."
     },
     {
       "file": "ifcopenshell-files/380--wall--missing-subtraction--2--augmented.ifc",
