@@ -125762,6 +125762,15 @@
       "visibility": "private",
       "tags": [],
       "notes": "2026-12-04: toilet_bad.ifc from IfcOpenShell#806: a SurfaceModel placed through an IfcMappedItem whose operator mirrors Y (det -1); every kernel emitted the mirrored vertices with the unmirrored winding (signed volume -0.549 instead of +0.549). Fixed by the fix/geom-mirrored-placement-winding PR. The toilet is an open SurfaceModel by nature, so the info-level open-mesh finding is expected; the detector cannot see the winding fix on an open shell (signed-volume probe does)."
+    },
+    {
+      "file": "ifcopenshell-files/10407--plate--missing-subtraction.ifc",
+      "sha256": "bea5050c04c703059d44675dc146336aebd8f1f9e5239a9eedcfa9932bbc2cbf",
+      "size_bytes": 5523,
+      "schema": "IFC4",
+      "visibility": "private",
+      "tags": [],
+      "notes": "Issue #10407 MWE (api-generated, see gen_mwe.py in the issue): plates #14/#48 have the hole edge exactly on the end-cut plane, #85 is the 1 mm control. Authored NetVolume per plate. Fixed by aothms on v0.9.0 (1844bdbfc8 restart 3D fallback with all operands + c095d57344 sectors around edge for non-2-manifold edges); with only the first commit both tangent plates lose the hole (+10..11%). v0.9.0 tip 0b7e380254: all three plates within 0.1% of NetVolume (tessellated circle). The tangent plates are correctly pinched along a line at x=45, which the mesh invariant reports as one edge shared by more than two triangles; that warn is the expected topology, not a defect."
     }
   ]
 }
