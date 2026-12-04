@@ -17,8 +17,11 @@ import json
 import math
 import re
 from collections import defaultdict
+from pathlib import Path
 
-from . import db
+from . import accept, db
+
+MODELS_DIR = Path(__file__).resolve().parent.parent.parent / "models"
 
 # Products whose representation never produces a Body shape in the iterator.
 NO_BODY_TYPES = {
@@ -297,6 +300,8 @@ def run_detectors(conn, run_id: int, nosub_run_id: int | None = None) -> dict[st
     rows += list(detect_mesh_invariant(data))
     rows += list(detect_quantity_mismatch(data))
     rows += list(detect_missing_subtraction(data, nosub))
+    files = {mid: MODELS_DIR / file for mid, file in conn.execute("SELECT model_id, file FROM models")}
+    rows, _, _ = accept.apply(rows, files)
     db.replace_findings(conn, run_id, rows)
     counts: dict[str, int] = defaultdict(int)
     for row in rows:

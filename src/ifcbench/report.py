@@ -17,7 +17,7 @@ import re
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from . import config, db, detect
+from . import accept, config, db, detect
 from .geometry_entities import GEOMETRY_ENTITIES
 
 ISSUE_RE = re.compile(r"^(\d{3,5})(?:[-_.]|$)")
@@ -44,6 +44,7 @@ ERROR_TYPES = [
     ("open-mesh", "open mesh"),
     ("iterator-failure", "iterator setup failed"),
     ("unsupported-input", "unsupported input (schema / format)"),
+    ("stale-acceptance", "stale acceptance"),
 ]
 ERROR_PRIORITY = {key: i for i, (key, _) in enumerate(ERROR_TYPES)}
 
@@ -166,43 +167,7 @@ def invalid_evidence(ev: dict | None, claim: dict | None) -> dict:
             "collected": ev is not None}
 
 
-def error_type(finding: dict) -> str:
-    detector = finding["detector"]
-    detail = (finding.get("detail") or "").lower()
-    if detector == "crash":
-        for key in ("segfault", "abort", "timeout"):
-            if f"exit_kind={key}" in detail:
-                return key
-        if "exit_kind=killed" in detail:
-            return "out-of-memory"
-        if "unsupported schema" in detail or "not currently supported" in detail:
-            return "unsupported-input"
-        if "stage=open_ifc" in detail:
-            return "parse-failure"
-        if "stage=create_iterator" in detail:
-            return "iterator-failure"
-        return "crash"
-    if detector == "no_geometry":
-        return "no-geometry"
-    if detector == "mesh_invariant":
-        if "winding" in detail and "negative" not in detail:
-            return "winding"
-        if "negative volume" in detail:
-            return "inverted"
-        if "bbox" in detail:
-            return "huge-bbox"
-        if "zero surface" in detail:
-            return "zero-area"
-        if "non-manifold" in detail:
-            return "non-manifold"
-        return "open-mesh"
-    if detector == "missing_subtraction":
-        return "missing-subtraction"
-    if detector == "quantity_mismatch":
-        if "not closed" in detail:
-            return "volume-undefined"
-        return "area-mismatch" if "area" in detail else "volume-mismatch"
-    return "element-error"
+error_type = accept.error_type
 
 
 def issue_number(file: str) -> int | None:
@@ -342,7 +307,7 @@ th { position:sticky; top:0; background:var(--bg); cursor:pointer; }
 tr.row { cursor:pointer; } tr.row:hover { background:var(--card); }
 .badge { display:inline-block; padding:0 6px; border-radius:10px; font-size:12px; border:1px solid var(--line); margin:1px 2px 1px 0; white-space:nowrap; }
 .s-resolved { color:var(--resolved); } .s-regressed { color:var(--regressed); } .s-persistent { color:var(--persistent); }
-.sev-error { color:var(--err); } .sev-warn { color:var(--warn); } .sev-info { color:var(--info); }
+.sev-error { color:var(--err); } .sev-warn { color:var(--warn); } .sev-info { color:var(--info); } .sev-accepted { color:var(--ok); }
 .open { color:var(--ok); font-weight:600; } .closed { color:var(--muted); }
 .strip span { display:inline-block; min-width:28px; text-align:center; padding:0 4px; border-radius:3px; background:var(--card); margin-right:2px; font-size:12px; }
 .strip span.bad { background:var(--err); color:#fff; }

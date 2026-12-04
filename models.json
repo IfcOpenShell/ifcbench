@@ -123666,12 +123666,12 @@
     },
     {
       "file": "ifcopenshell-files/1948--wall--wrong-geometry--augmented.ifc",
-      "sha256": "5cef58e25696beec4804eb980bee072b629d943de170057165bb1a2f73c347e3",
-      "size_bytes": 440018,
+      "sha256": "0c0ca2b59fa0a763ab4f0e430d110b4b2489f09ba18b82b63828b1c2fbe4f8e8",
+      "size_bytes": 440423,
       "schema": "IFC2X3",
       "visibility": "private",
       "tags": [],
-      "notes": "Wall parts #349/#564/#762 are fixed by the OCCT patch in PR #10435 (nearly-coplanar faces are tangent; run 48 = TKBO substituted via LD_LIBRARY_PATH, matches the authored quantities exactly). The remaining non-manifold warnings are on the three IfcWindows (#3281/#6910/#9996): their Body is a SurfaceModel of several IfcFacetedBreps sharing edges, so the mesh is non-manifold by authoring; CGAL agrees. Not a kernel defect."
+      "notes": "Wall parts #349/#564/#762 are fixed by the OCCT patch in PR #10435 (nearly-coplanar faces are tangent; run 48 = TKBO substituted via LD_LIBRARY_PATH, matches the authored quantities exactly). The remaining non-manifold warnings are on the three IfcWindows (#3281/#6910/#9996): their Body is a SurfaceModel of several IfcFacetedBreps sharing edges, so the mesh is non-manifold by authoring; CGAL agrees. Not a kernel defect. IfcOpenShellAccepted NonManifold set on the three windows (3281/6910/9996) since 2026-12-04."
     },
     {
       "file": "ifcopenshell-files/1948--wall--wrong-geometry.ifc",
@@ -125764,13 +125764,13 @@
       "notes": "2026-12-04: toilet_bad.ifc from IfcOpenShell#806: a SurfaceModel placed through an IfcMappedItem whose operator mirrors Y (det -1); every kernel emitted the mirrored vertices with the unmirrored winding (signed volume -0.549 instead of +0.549). Fixed by the fix/geom-mirrored-placement-winding PR. The toilet is an open SurfaceModel by nature, so the info-level open-mesh finding is expected; the detector cannot see the winding fix on an open shell (signed-volume probe does)."
     },
     {
-      "file": "ifcopenshell-files/10407--plate--missing-subtraction.ifc",
-      "sha256": "bea5050c04c703059d44675dc146336aebd8f1f9e5239a9eedcfa9932bbc2cbf",
-      "size_bytes": 5523,
+      "file": "ifcopenshell-files/10407--plate--missing-subtraction--augmented.ifc",
+      "sha256": "6cf8677b8f5d86bfee776d9b4e73c8e14af3e3da37af3df7f2e45507a3beaddb",
+      "size_bytes": 5871,
       "schema": "IFC4",
       "visibility": "private",
       "tags": [],
-      "notes": "Issue #10407 MWE (api-generated, see gen_mwe.py in the issue): plates #14/#48 have the hole edge exactly on the end-cut plane, #85 is the 1 mm control. Authored NetVolume per plate. Fixed by aothms on v0.9.0 (1844bdbfc8 restart 3D fallback with all operands + c095d57344 sectors around edge for non-2-manifold edges); with only the first commit both tangent plates lose the hole (+10..11%). v0.9.0 tip 0b7e380254: all three plates within 0.1% of NetVolume (tessellated circle). The tangent plates are correctly pinched along a line at x=45, which the mesh invariant reports as one edge shared by more than two triangles; that warn is the expected topology, not a defect."
+      "notes": "Issue #10407 MWE (api-generated, see gen_mwe.py in the issue): plates #14/#48 have the hole edge exactly on the end-cut plane, #85 is the 1 mm control. Authored NetVolume per plate. Fixed by aothms on v0.9.0 (1844bdbfc8 restart 3D fallback with all operands + c095d57344 sectors around edge for non-2-manifold edges); with only the first commit both tangent plates lose the hole (+10..11%). v0.9.0 tip 0b7e380254: all three plates within 0.1% of NetVolume (tessellated circle). The tangent plates are correctly pinched along a line at x=45, which the mesh invariant reports as one edge shared by more than two triangles; that warn is the expected topology, not a defect. Renamed --augmented 2026-12-04: carries an IfcOpenShellAccepted NonManifold set on #14/#48 for the pinched edge."
     }
   ]
 }
