@@ -125742,6 +125742,24 @@
       "visibility": "public",
       "tags": [],
       "source": "https://cloud.thinkmoult.com/models/ifclite/schependomlaan.ifc"
+    },
+    {
+      "file": "ifcopenshell-files/6665--space--inside-out.ifc",
+      "sha256": "3c56d9fe99e1bf4ff3fd5437efb046be2df41e14751518d6e6e3b0e3cc7d3f49",
+      "size_bytes": 10228,
+      "schema": "IFC4",
+      "visibility": "private",
+      "tags": [],
+      "notes": "2026-12-04: attachment of IfcOpenShell#6665 (closed 2025 as a duplicate of #6529 but not fixed): space #116, a concave outline extruded along -Z, came out inside out on the CGAL kernels (signed volume -135.489) because orient_to_bound_a_volume() was applied to the polygonal mesh; #231 was fine. Fixed by the fix/cgal-orient-polygonal-mesh PR."
+    },
+    {
+      "file": "ifcopenshell-files/806--flowTerminal--inverted-normals.ifc",
+      "sha256": "65a176dad0a94b7dda4cf6d54b35af9b99738a3e28968230f978612263a941c8",
+      "size_bytes": 419329,
+      "schema": "IFC2X3",
+      "visibility": "private",
+      "tags": [],
+      "notes": "2026-12-04: toilet_bad.ifc from IfcOpenShell#806: a SurfaceModel placed through an IfcMappedItem whose operator mirrors Y (det -1); every kernel emitted the mirrored vertices with the unmirrored winding (signed volume -0.549 instead of +0.549). Fixed by the fix/geom-mirrored-placement-winding PR. The toilet is an open SurfaceModel by nature, so the info-level open-mesh finding is expected; the detector cannot see the winding fix on an open shell (signed-volume probe does)."
     }
   ]
 }
