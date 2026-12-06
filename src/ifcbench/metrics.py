@@ -125,11 +125,12 @@ def weld_faces(verts: Sequence[float], faces: Sequence[int]) -> tuple[int, list[
     return len(index), [remap[f] for f in faces]
 
 
-def edge_topology(faces: Sequence[int]) -> tuple[int, bool, bool, int]:
-    """Return (n_edges, is_closed, is_edge_manifold, n_flipped_edges).
+def edge_topology(faces: Sequence[int]) -> tuple[int, bool, bool, int, bool]:
+    """Return (n_edges, is_closed, is_edge_manifold, n_flipped_edges, has_boundary).
 
     is_closed: every undirected edge has exactly 2 incident triangles.
     is_edge_manifold: every undirected edge has 1 or 2 incident triangles.
+    has_boundary: some undirected edge has only 1 incident triangle.
     n_flipped_edges: edges whose two incident triangles traverse them in the
     same direction, i.e. the faces disagree on which side is outside.
     """
@@ -142,14 +143,14 @@ def edge_topology(faces: Sequence[int]) -> tuple[int, bool, bool, int]:
             counts[key] += 1
             directed[(u, v)] += 1
     if not counts:
-        return 0, False, True, 0
+        return 0, False, True, 0, False
     n_edges = len(counts)
     max_inc = max(counts.values())
     min_inc = min(counts.values())
     is_closed = (min_inc == 2 and max_inc == 2)
     is_edge_manifold = (max_inc <= 2)
     n_flipped = sum(1 for (u, v), n in counts.items() if n == 2 and (directed[(u, v)] == 2 or directed[(v, u)] == 2))
-    return n_edges, is_closed, is_edge_manifold, n_flipped
+    return n_edges, is_closed, is_edge_manifold, n_flipped, min_inc == 1
 
 
 def euler_characteristic(v: int, e: int, f: int) -> int:
@@ -212,11 +213,14 @@ def extract_all(verts: Sequence[float], faces: Sequence[int]) -> dict:
         }
     bb_min, bb_max = bbox(verts)
     n_unique, welded = weld_faces(verts, faces)
-    n_edges, closed, edge_man, n_flipped = edge_topology(welded)
+    n_edges, closed, edge_man, n_flipped, has_boundary = edge_topology(welded)
     euler = euler_characteristic(n_unique, n_edges, f)
     g = genus(euler, closed, edge_man)
     area = surface_area(verts, faces)
-    vol = signed_volume(verts, faces) if closed else None
+    # The signed-tetrahedron sum is well defined as long as no edge is open:
+    # shells that touch add up and a two-sided fin contributes nothing, so a
+    # non-manifold but boundary-free mesh still gets its volume checked.
+    vol = signed_volume(verts, faces) if not has_boundary else None
     return {
         "n_verts": v,
         "n_tris": f,
