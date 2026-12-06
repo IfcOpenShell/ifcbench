@@ -57,9 +57,11 @@ def main(argv=None) -> int:
     eol = b"\r\n" if b"\r\n" in raw[:4096] else b"\n"
     text = raw.decode("utf-8")
     nl = eol.decode()
-    marker = nl + "ENDSEC;" + nl + "END-ISO-10303-21;"
+    # The DATA section's ENDSEC is the last one in the file; some writers put
+    # blank lines between it and END-ISO-10303-21.
+    marker = nl + "ENDSEC;"
     at = text.rfind(marker)
-    if at < 0:
+    if at < 0 or "END-ISO-10303-21;" not in text[at:]:
         print("could not find the DATA section's ENDSEC", file=sys.stderr)
         return 1
     if args.type:
