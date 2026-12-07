@@ -6691,7 +6691,7 @@
         "inverted",
         "reproduced"
       ],
-      "source": "ifcopenshell-files/Allplan 2017 Test Bauteil-Oberfl\u00e4chen.ifc #158933",
+      "source": "ifcopenshell-files/Allplan 2017 Test Bauteil-Oberflächen.ifc #158933",
       "license": null,
       "notes": "items: IfcAxis2Placement3D, IfcCartesianPoint, IfcCartesianTransformationOperator3D, IfcClosedShell, IfcDirection, IfcFace, IfcFaceOuterBound, IfcFacetedBrep, IfcMappedItem, IfcPolyLoop"
     },
@@ -7186,7 +7186,7 @@
         "winding",
         "reproduced"
       ],
-      "source": "ifcopenshell-files/Allplan 2017 Test Bauteil-Oberfl\u00e4chen.ifc #158799",
+      "source": "ifcopenshell-files/Allplan 2017 Test Bauteil-Oberflächen.ifc #158799",
       "license": null,
       "notes": "items: IfcAxis2Placement3D, IfcCartesianPoint, IfcCartesianTransformationOperator3D, IfcFace, IfcFaceOuterBound, IfcMappedItem, IfcOpenShell, IfcPolyLoop, IfcShellBasedSurfaceModel"
     },
@@ -13348,7 +13348,7 @@
       "license": "unspecified (public research repository)"
     },
     {
-      "file": "harvest/harvest/auckland-openifcmodel/246_\u041a\u04161.ifc",
+      "file": "harvest/harvest/auckland-openifcmodel/246_КЖ1.ifc",
       "sha256": "1ee170aa227387ef04274be6a25161ed9ab2c45d90ad356ccb651e7d60d4e3b9",
       "size_bytes": 11163290,
       "schema": "IFC4",
@@ -25046,7 +25046,7 @@
       "license": "none; user-submitted bug reports (per-file attribution in links.tsv), do not redistribute without checking"
     },
     {
-      "file": "harvest/harvest/ifcopenshell-issues/1572/exa.mple.ifc.zip.extracted/exa\u0393\u00f6\u00a3mple.ifc",
+      "file": "harvest/harvest/ifcopenshell-issues/1572/exa.mple.ifc.zip.extracted/exaΓö£mple.ifc",
       "sha256": "388cde86207c6d4961e05984a54337e392b0a23831dfd6058317faef40232a91",
       "size_bytes": 30013,
       "schema": "IFC4",
@@ -58023,7 +58023,7 @@
       "tags": []
     },
     {
-      "file": "harvest/harvest/ifcopenshell-issues/3318/stadtvilla.zip.extracted/ifc/Au\u00dfenwand 365.ifc",
+      "file": "harvest/harvest/ifcopenshell-issues/3318/stadtvilla.zip.extracted/ifc/Außenwand 365.ifc",
       "sha256": "dfb5c511974901ca32d91364a5e8a695e586e73da55ce634881485e2d64f9f8f",
       "size_bytes": 3343,
       "schema": "IFC4",
@@ -59107,7 +59107,7 @@
       "license": "none; user-submitted bug reports (per-file attribution in links.tsv), do not redistribute without checking"
     },
     {
-      "file": "harvest/harvest/ifcopenshell-issues/3603/blenderbim-230818-py310-win.zip.extracted/blenderbim/bim/schema/classifications/TALO2000_Hankenimikkeist\u00c3\u00b6_FIN.ifc",
+      "file": "harvest/harvest/ifcopenshell-issues/3603/blenderbim-230818-py310-win.zip.extracted/blenderbim/bim/schema/classifications/TALO2000_HankenimikkeistÃ¶_FIN.ifc",
       "sha256": "b90e0df548f138a1661e2ca8942cba672f267a5db417421a993560ce5c89c6e9",
       "size_bytes": 10115,
       "schema": "IFC4",
@@ -60262,7 +60262,7 @@
       "tags": []
     },
     {
-      "file": "harvest/harvest/ifcopenshell-issues/3927/ifcopenshell-python-0.7.9.tar.gz.extracted/IfcOpenShell-ifcopenshell-python-0.7.9/src/blenderbim/blenderbim/bim/schema/classifications/TALO2000_Hankenimikkeist\u00c3\u00b6_FIN.ifc",
+      "file": "harvest/harvest/ifcopenshell-issues/3927/ifcopenshell-python-0.7.9.tar.gz.extracted/IfcOpenShell-ifcopenshell-python-0.7.9/src/blenderbim/blenderbim/bim/schema/classifications/TALO2000_HankenimikkeistÃ¶_FIN.ifc",
       "sha256": "b90e0df548f138a1661e2ca8942cba672f267a5db417421a993560ce5c89c6e9",
       "size_bytes": 10115,
       "schema": "IFC4",
@@ -63787,7 +63787,7 @@
       "tags": []
     },
     {
-      "file": "harvest/harvest/ifcopenshell-issues/4164/blenderbim-240103-py311-linux.zip.extracted/blenderbim/bim/schema/classifications/TALO2000_Hankenimikkeist\u00c3\u00b6_FIN.ifc",
+      "file": "harvest/harvest/ifcopenshell-issues/4164/blenderbim-240103-py311-linux.zip.extracted/blenderbim/bim/schema/classifications/TALO2000_HankenimikkeistÃ¶_FIN.ifc",
       "sha256": "b90e0df548f138a1661e2ca8942cba672f267a5db417421a993560ce5c89c6e9",
       "size_bytes": 10115,
       "schema": "IFC4",
@@ -65254,7 +65254,7 @@
       "tags": []
     },
     {
-      "file": "harvest/harvest/ifcopenshell-issues/4498/blenderbim-240401-py311-linux.zip.extracted/blenderbim/bim/schema/classifications/TALO2000_Hankenimikkeist\u00c3\u00b6_FIN.ifc",
+      "file": "harvest/harvest/ifcopenshell-issues/4498/blenderbim-240401-py311-linux.zip.extracted/blenderbim/bim/schema/classifications/TALO2000_HankenimikkeistÃ¶_FIN.ifc",
       "sha256": "b90e0df548f138a1661e2ca8942cba672f267a5db417421a993560ce5c89c6e9",
       "size_bytes": 10115,
       "schema": "IFC4",
@@ -65901,7 +65901,7 @@
       "tags": []
     },
     {
-      "file": "harvest/harvest/ifcopenshell-issues/4565/v0.7.0.zip.extracted/IfcOpenShell-0.7.0/src/blenderbim/blenderbim/bim/schema/classifications/TALO2000_Hankenimikkeist\u00c3\u00b6_FIN.ifc",
+      "file": "harvest/harvest/ifcopenshell-issues/4565/v0.7.0.zip.extracted/IfcOpenShell-0.7.0/src/blenderbim/blenderbim/bim/schema/classifications/TALO2000_HankenimikkeistÃ¶_FIN.ifc",
       "sha256": "b90e0df548f138a1661e2ca8942cba672f267a5db417421a993560ce5c89c6e9",
       "size_bytes": 10115,
       "schema": "IFC4",
@@ -67980,7 +67980,7 @@
       "tags": []
     },
     {
-      "file": "harvest/harvest/ifcopenshell-issues/4694/blenderbim-240518-py311-linux.zip.extracted/blenderbim/bim/schema/classifications/TALO2000_Hankenimikkeist\u00c3\u00b6_FIN.ifc",
+      "file": "harvest/harvest/ifcopenshell-issues/4694/blenderbim-240518-py311-linux.zip.extracted/blenderbim/bim/schema/classifications/TALO2000_HankenimikkeistÃ¶_FIN.ifc",
       "sha256": "b90e0df548f138a1661e2ca8942cba672f267a5db417421a993560ce5c89c6e9",
       "size_bytes": 10115,
       "schema": "IFC4",
@@ -69307,7 +69307,7 @@
       "tags": []
     },
     {
-      "file": "harvest/harvest/ifcopenshell-issues/4924/blenderbim-0.7.9.240626-py311-linux.zip.extracted/blenderbim/bim/schema/classifications/TALO2000_Hankenimikkeist\u00c3\u00b6_FIN.ifc",
+      "file": "harvest/harvest/ifcopenshell-issues/4924/blenderbim-0.7.9.240626-py311-linux.zip.extracted/blenderbim/bim/schema/classifications/TALO2000_HankenimikkeistÃ¶_FIN.ifc",
       "sha256": "b90e0df548f138a1661e2ca8942cba672f267a5db417421a993560ce5c89c6e9",
       "size_bytes": 10115,
       "schema": "IFC4",
@@ -70018,7 +70018,7 @@
       "tags": []
     },
     {
-      "file": "harvest/harvest/ifcopenshell-issues/4996/blenderbim-0.7.9.240709-py310-win.zip.extracted/blenderbim/bim/schema/classifications/TALO2000_Hankenimikkeist\u00c3\u00b6_FIN.ifc",
+      "file": "harvest/harvest/ifcopenshell-issues/4996/blenderbim-0.7.9.240709-py310-win.zip.extracted/blenderbim/bim/schema/classifications/TALO2000_HankenimikkeistÃ¶_FIN.ifc",
       "sha256": "b90e0df548f138a1661e2ca8942cba672f267a5db417421a993560ce5c89c6e9",
       "size_bytes": 10115,
       "schema": "IFC4",
@@ -76220,7 +76220,7 @@
       "license": "none; user-submitted bug reports (per-file attribution in links.tsv), do not redistribute without checking"
     },
     {
-      "file": "harvest/harvest/ifcopenshell-issues/6668/Buro_vereinfacht.zip.extracted/B\u00fcro_vereinfacht.ifc",
+      "file": "harvest/harvest/ifcopenshell-issues/6668/Buro_vereinfacht.zip.extracted/Büro_vereinfacht.ifc",
       "sha256": "37fc0511d28d7e2afc52374adf564670ab53bffb1a412b1f79c38ada349565ef",
       "size_bytes": 715600,
       "schema": "IFC4",
@@ -78383,7 +78383,7 @@
       "tags": []
     },
     {
-      "file": "harvest/harvest/ifcopenshell-issues/7339/bonsai-0.8.4-alpha2511191207.tar.gz.extracted/IfcOpenShell-bonsai-0.8.4-alpha2511191207/src/bonsai/bonsai/bim/data/classifications/TALO2000_Hankenimikkeist\u00c3\u00b6_FIN.ifc",
+      "file": "harvest/harvest/ifcopenshell-issues/7339/bonsai-0.8.4-alpha2511191207.tar.gz.extracted/IfcOpenShell-bonsai-0.8.4-alpha2511191207/src/bonsai/bonsai/bim/data/classifications/TALO2000_HankenimikkeistÃ¶_FIN.ifc",
       "sha256": "b90e0df548f138a1661e2ca8942cba672f267a5db417421a993560ce5c89c6e9",
       "size_bytes": 10115,
       "schema": "IFC4",
@@ -81224,7 +81224,7 @@
       "tags": []
     },
     {
-      "file": "harvest/harvest/ifcopenshell-issues/7638/RAVA3Pro - SA\u00cc\u0088HKO\u00cc\u0088 - Pilottimalli - Kerrostalo - 2023-11-30.ifc",
+      "file": "harvest/harvest/ifcopenshell-issues/7638/RAVA3Pro - SAÌHKOÌ - Pilottimalli - Kerrostalo - 2023-11-30.ifc",
       "sha256": "8cd817c649d9a47053de6fdf133cff1a95a60a653419b1f16b87cbace2a4f8f1",
       "size_bytes": 7034442,
       "schema": "IFC4",
@@ -81798,7 +81798,7 @@
       "license": "none; user-submitted bug reports (per-file attribution in links.tsv), do not redistribute without checking"
     },
     {
-      "file": "harvest/harvest/ifcopenshell-issues/802/CBM.zip.extracted/110kV\u255f\u00b0\u2559\u2265_\u2557\u2219\u2524\u00ed\u252c\u00b1\u255d\u25a0.ifc",
+      "file": "harvest/harvest/ifcopenshell-issues/802/CBM.zip.extracted/110kV╟°╙≥_╗∙┤í┬±╝■.ifc",
       "sha256": "e8859f53adb6157b78c8501d28c0d45bacbdbd9875499ac4cb69f948f41707c8",
       "size_bytes": 25762803,
       "schema": "IFC2X3",
@@ -122275,7 +122275,7 @@
       "tags": []
     },
     {
-      "file": "harvest/vendor/archicad/2252 - GPO - Plenitt\u00e1 Mirante do Bosque - Fechamento de Conten\u00e7\u00e3o.ifc",
+      "file": "harvest/vendor/archicad/2252 - GPO - Plenittá Mirante do Bosque - Fechamento de Contenção.ifc",
       "sha256": "f26e7979215a3987504648013ab60b3278b8c44e4e050cd9d8508c0f984118a8",
       "size_bytes": 8949735,
       "schema": "IFC2X3",
@@ -123617,6 +123617,42 @@
       "tags": []
     },
     {
+      "file": "ifcopenshell-files/10336--buildingElementProxy--wrong-geometry.ifc",
+      "sha256": "4ef50422bb698d25569803b8ed789d883cf6d955bd5e825c60d8c0a4d8c8b2bd",
+      "size_bytes": 9527,
+      "schema": "IFC2X3",
+      "visibility": "private",
+      "tags": [],
+      "notes": "2026-11-25: filed as #10336 and renamed from IfcArbitraryOpenProfileDef.ifc. 2026-11-25: no issue of its own; three causes. (1) IfcSurfaceOfLinearExtrusion depth mapped as infinity: #8013 (open, Severity:Critical), fix in PR #9392 (open) - also what makes the CGAL kernel die with SIGFPE on #146. (2) IfcCenterLineProfileDef mapped to nothing so the bare centerline is used: #2077, fix for polylines in PR #8794 (open). (3) IfcArbitraryOpenProfileDef is converted as a face: straight open profiles under IfcSurfaceOfLinearExtrusion/IfcSurfaceOfRevolution give nothing (GEO163/GEO411), arcs give the solid under the curve instead of a surface; 0.7.0 swept the wire. With #9392 + #8794 applied locally the three straight centerline solids are correct and the CGAL crash is gone; (3) remains and has no issue yet."
+    },
+    {
+      "file": "ifcopenshell-files/10357--buildingElementProxy--wrong-geometry.ifc",
+      "sha256": "2d6b42db31b6bb5c7ba143525f2b0d8ca4ca96ba6c2b29be6e77be95455fb26d",
+      "size_bytes": 5144,
+      "schema": "IFC4",
+      "visibility": "private",
+      "tags": [],
+      "notes": "2026-11-26: renamed from basic_shape_CSG.ifc (buildingSMART IFC4 example) after #10357: IfcBlock and IfcRectangularPyramid are wound inwards in create_box()/the pyramid mapping since the taxonomy rewrite, so OpenCASCADE and manifold return the block inside out (signed volume -2); 0.7.0 used BRepPrimAPI_MakeBox."
+    },
+    {
+      "file": "ifcopenshell-files/10359--buildingElementProxy--wrong-geometry.ifc",
+      "sha256": "956cf7338f65a352c584678a8c800637be7e9265923403799793e4156444fed7",
+      "size_bytes": 14810,
+      "schema": "IFC2X3",
+      "visibility": "private",
+      "tags": [],
+      "notes": "2026-11-26: renamed from faceted_brep.ifc after #10359: face #61's IfcPolyLoop retraces a 10 mm strip of its rectangle 0.2 um off; the wire self-intersection cut keeps the 70 x 160 mm cycle but since e70def5c2f (#10027) runs it backwards, so the face normal is flipped (2 disagreeing edges). The mesh is open in every version (the file's own sliver edges). Fix in PR for #10359 (trimmed edges keep the wire's traversal sense)."
+    },
+    {
+      "file": "ifcopenshell-files/10407--plate--missing-subtraction--augmented.ifc",
+      "sha256": "6cf8677b8f5d86bfee776d9b4e73c8e14af3e3da37af3df7f2e45507a3beaddb",
+      "size_bytes": 5871,
+      "schema": "IFC4",
+      "visibility": "private",
+      "tags": [],
+      "notes": "Issue #10407 MWE (api-generated, see gen_mwe.py in the issue): plates #14/#48 have the hole edge exactly on the end-cut plane, #85 is the 1 mm control. Authored NetVolume per plate. Fixed by aothms on v0.9.0 (1844bdbfc8 restart 3D fallback with all operands + c095d57344 sectors around edge for non-2-manifold edges); with only the first commit both tangent plates lose the hole (+10..11%). v0.9.0 tip 0b7e380254: all three plates within 0.1% of NetVolume (tessellated circle). The tangent plates are correctly pinched along a line at x=45, which the mesh invariant reports as one edge shared by more than two triangles; that warn is the expected topology, not a defect. Renamed --augmented 2026-12-04: carries an IfcOpenShellAccepted NonManifold set on #14/#48 for the pinched edge."
+    },
+    {
       "file": "ifcopenshell-files/1076--beam--missingSubtraction.ifc",
       "sha256": "8efa7dec408891707549f9ccad94740ce7776d13f873739ccbd5c7dcf6ec6939",
       "size_bytes": 18841,
@@ -124075,7 +124111,7 @@
       "tags": []
     },
     {
-      "file": "ifcopenshell-files/418--walls--segfault.ifc",
+      "file": "ifcopenshell-files/418--walls--segfault--reorient-shells.ifc",
       "sha256": "b364d90b969a3889d1c20d06ec5fd69a4d9aafdf1b2880ebcc1a46bb0f343446",
       "size_bytes": 278463,
       "schema": "IFC2X3",
@@ -124755,6 +124791,15 @@
       "tags": []
     },
     {
+      "file": "ifcopenshell-files/6665--space--inside-out.ifc",
+      "sha256": "3c56d9fe99e1bf4ff3fd5437efb046be2df41e14751518d6e6e3b0e3cc7d3f49",
+      "size_bytes": 10228,
+      "schema": "IFC4",
+      "visibility": "private",
+      "tags": [],
+      "notes": "2026-12-04: attachment of IfcOpenShell#6665 (closed 2025 as a duplicate of #6529 but not fixed): space #116, a concave outline extruded along -Z, came out inside out on the CGAL kernels (signed volume -135.489) because orient_to_bound_a_volume() was applied to the polygonal mesh; #231 was fine. Fixed by the fix/cgal-orient-polygonal-mesh PR."
+    },
+    {
       "file": "ifcopenshell-files/673--flowController--segfault--augmented.ifc",
       "sha256": "b6745c60afac3adcb357e4b1b3952d6114adefc6b5cdde10d8aa929cca181240",
       "size_bytes": 13764203,
@@ -125157,6 +125202,39 @@
       "tags": []
     },
     {
+      "file": "ifcopenshell-files/806--flowTerminal--inverted-normals.ifc",
+      "sha256": "65a176dad0a94b7dda4cf6d54b35af9b99738a3e28968230f978612263a941c8",
+      "size_bytes": 419329,
+      "schema": "IFC2X3",
+      "visibility": "private",
+      "tags": [],
+      "notes": "2026-12-04: toilet_bad.ifc from IfcOpenShell#806: a SurfaceModel placed through an IfcMappedItem whose operator mirrors Y (det -1); every kernel emitted the mirrored vertices with the unmirrored winding (signed volume -0.549 instead of +0.549). Fixed by the fix/geom-mirrored-placement-winding PR. The toilet is an open SurfaceModel by nature, so the info-level open-mesh finding is expected; the detector cannot see the winding fix on an open shell (signed-volume probe does)."
+    },
+    {
+      "file": "ifcopenshell-files/814--sanitaryTerminal--segfault.ifc",
+      "sha256": "2503321f8aef9af6ba4293c231598db9aa073a71059682d2efd9afe47d1bff1b",
+      "size_bytes": 8171,
+      "schema": "IFC4",
+      "visibility": "private",
+      "tags": [],
+      "notes": "2026-11-26: renamed from MaintenanceZoneIFC4_ver2.ifc; the #814 segfault (2020) is fixed. The file's own open IfcPolygonalFaceSet is inconsistently wound (25 of 79 shared edges), passed through by every version since 0.7.0 unless reorient-shells is on (default off, aothms #8105), so this entry runs with reorient-shells on (Dion 2026-11-26: Thomas keeps it off by default). The 0.7.0 column looked clean only because 0.7.0 also emitted the Clearance bounding boxes under the same ids, which overwrote the Body records.",
+      "settings": {
+        "reorient-shells": true
+      }
+    },
+    {
+      "file": "ifcopenshell-files/8140--covering--missing-subtractions.ifc",
+      "sha256": "5bc13ebde39d14ad22a55655c953bdc44e52f519eb739a32a49566a9ef826d71",
+      "size_bytes": 57240,
+      "schema": "IFC2X3",
+      "visibility": "private",
+      "tags": [],
+      "notes": "2026-11-26: renamed from tests/Covering_with_3_openings.ifc, uploaded by aothms on 2026-06-04 for #8140 (boolean failure after a wrongfully removed face in faceset_helper; fixed the same day). The covering and its three opening IfcClosedShells are inconsistently wound as authored (openings: 9 of 27 shared edges consistent; covering 82 of 222), so the openings come out inside-out (vol -0.75/-1.12/-0.75) on every version since 0.7.0 unless reorient-shells is on (default off, aothms #8105); this entry runs with reorient-shells on like 814. The 'regressed' status before the rename was a classifier artefact: the model had no rows in the baseline runs.",
+      "settings": {
+        "reorient-shells": true
+      }
+    },
+    {
       "file": "ifcopenshell-files/818--beam--segfault--augmented.ifc",
       "sha256": "9017a1bc3d233e1cd5cadbddbec2d06f5cbd7535e06352f1905b89c9015ec25e",
       "size_bytes": 13937,
@@ -125253,21 +125331,12 @@
       "tags": []
     },
     {
-      "file": "ifcopenshell-files/Allplan 2017 Test Bauteil-Oberfl\u00e4chen.ifc",
+      "file": "ifcopenshell-files/Allplan 2017 Test Bauteil-Oberflächen.ifc",
       "sha256": "ee90839232e405cd5c096bbaa5baf91ae5fb4416f23d561c0dac4e85dd21f476",
       "size_bytes": 5823431,
       "schema": "IFC2X3",
       "visibility": "private",
       "tags": []
-    },
-    {
-      "file": "ifcopenshell-files/10336--buildingElementProxy--wrong-geometry.ifc",
-      "sha256": "4ef50422bb698d25569803b8ed789d883cf6d955bd5e825c60d8c0a4d8c8b2bd",
-      "size_bytes": 9527,
-      "schema": "IFC2X3",
-      "visibility": "private",
-      "tags": [],
-      "notes": "2026-11-25: filed as #10336 and renamed from IfcArbitraryOpenProfileDef.ifc. 2026-11-25: no issue of its own; three causes. (1) IfcSurfaceOfLinearExtrusion depth mapped as infinity: #8013 (open, Severity:Critical), fix in PR #9392 (open) - also what makes the CGAL kernel die with SIGFPE on #146. (2) IfcCenterLineProfileDef mapped to nothing so the bare centerline is used: #2077, fix for polylines in PR #8794 (open). (3) IfcArbitraryOpenProfileDef is converted as a face: straight open profiles under IfcSurfaceOfLinearExtrusion/IfcSurfaceOfRevolution give nothing (GEO163/GEO411), arcs give the solid under the curve instead of a surface; 0.7.0 swept the wire. With #9392 + #8794 applied locally the three straight centerline solids are correct and the CGAL crash is gone; (3) remains and has no issue yet."
     },
     {
       "file": "ifcopenshell-files/IfcCShapeProfileDef.ifc",
@@ -125375,18 +125444,6 @@
       "tags": []
     },
     {
-      "file": "ifcopenshell-files/814--sanitaryTerminal--segfault.ifc",
-      "sha256": "2503321f8aef9af6ba4293c231598db9aa073a71059682d2efd9afe47d1bff1b",
-      "size_bytes": 8171,
-      "schema": "IFC4",
-      "visibility": "private",
-      "tags": [],
-      "notes": "2026-11-26: renamed from MaintenanceZoneIFC4_ver2.ifc; the #814 segfault (2020) is fixed. The file's own open IfcPolygonalFaceSet is inconsistently wound (25 of 79 shared edges), passed through by every version since 0.7.0 unless reorient-shells is on (default off, aothms #8105), so this entry runs with reorient-shells on (Dion 2026-11-26: Thomas keeps it off by default). The 0.7.0 column looked clean only because 0.7.0 also emitted the Clearance bounding boxes under the same ids, which overwrote the Body records.",
-      "settings": {
-        "reorient-shells": true
-      }
-    },
-    {
       "file": "ifcopenshell-files/TestModel_IFC4Add2.ifc",
       "sha256": "ddfc5c6a8733d4340be0699bf72fbd7d77112c719eb602e5e1dc69e546893093",
       "size_bytes": 199830,
@@ -125433,15 +125490,6 @@
       "schema": "IFC4",
       "visibility": "private",
       "tags": []
-    },
-    {
-      "file": "ifcopenshell-files/10357--buildingElementProxy--wrong-geometry.ifc",
-      "sha256": "2d6b42db31b6bb5c7ba143525f2b0d8ca4ca96ba6c2b29be6e77be95455fb26d",
-      "size_bytes": 5144,
-      "schema": "IFC4",
-      "visibility": "private",
-      "tags": [],
-      "notes": "2026-11-26: renamed from basic_shape_CSG.ifc (buildingSMART IFC4 example) after #10357: IfcBlock and IfcRectangularPyramid are wound inwards in create_box()/the pyramid mapping since the taxonomy rewrite, so OpenCASCADE and manifold return the block inside out (signed volume -2); 0.7.0 used BRepPrimAPI_MakeBox."
     },
     {
       "file": "ifcopenshell-files/basic_shape_SurfaceModel.ifc",
@@ -125538,15 +125586,6 @@
       "schema": "IFC2X3",
       "visibility": "private",
       "tags": []
-    },
-    {
-      "file": "ifcopenshell-files/10359--buildingElementProxy--wrong-geometry.ifc",
-      "sha256": "956cf7338f65a352c584678a8c800637be7e9265923403799793e4156444fed7",
-      "size_bytes": 14810,
-      "schema": "IFC2X3",
-      "visibility": "private",
-      "tags": [],
-      "notes": "2026-11-26: renamed from faceted_brep.ifc after #10359: face #61's IfcPolyLoop retraces a 10 mm strip of its rectangle 0.2 um off; the wire self-intersection cut keeps the 70 x 160 mm cycle but since e70def5c2f (#10027) runs it backwards, so the face normal is flipped (2 disagreeing edges). The mesh is open in every version (the file's own sliver edges). Fix in PR for #10359 (trimmed edges keep the wire's traversal sense)."
     },
     {
       "file": "ifcopenshell-files/faceted_brep_csg.ifc",
@@ -125709,18 +125748,6 @@
       "tags": []
     },
     {
-      "file": "ifcopenshell-files/8140--covering--missing-subtractions.ifc",
-      "sha256": "5bc13ebde39d14ad22a55655c953bdc44e52f519eb739a32a49566a9ef826d71",
-      "size_bytes": 57240,
-      "schema": "IFC2X3",
-      "visibility": "private",
-      "tags": [],
-      "notes": "2026-11-26: renamed from tests/Covering_with_3_openings.ifc, uploaded by aothms on 2026-06-04 for #8140 (boolean failure after a wrongfully removed face in faceset_helper; fixed the same day). The covering and its three opening IfcClosedShells are inconsistently wound as authored (openings: 9 of 27 shared edges consistent; covering 82 of 222), so the openings come out inside-out (vol -0.75/-1.12/-0.75) on every version since 0.7.0 unless reorient-shells is on (default off, aothms #8105); this entry runs with reorient-shells on like 814. The 'regressed' status before the rename was a classifier artefact: the model had no rows in the baseline runs.",
-      "settings": {
-        "reorient-shells": true
-      }
-    },
-    {
       "file": "ifcopenshell-files/tests/ISSUE_005_haus_60012.ifc",
       "sha256": "0c9a21e14f7551f850f799c483381036ce723cc3874538cf088eacf5d501919e",
       "size_bytes": 56974,
@@ -125744,33 +125771,6 @@
       "visibility": "public",
       "tags": [],
       "source": "https://cloud.thinkmoult.com/models/ifclite/schependomlaan.ifc"
-    },
-    {
-      "file": "ifcopenshell-files/6665--space--inside-out.ifc",
-      "sha256": "3c56d9fe99e1bf4ff3fd5437efb046be2df41e14751518d6e6e3b0e3cc7d3f49",
-      "size_bytes": 10228,
-      "schema": "IFC4",
-      "visibility": "private",
-      "tags": [],
-      "notes": "2026-12-04: attachment of IfcOpenShell#6665 (closed 2025 as a duplicate of #6529 but not fixed): space #116, a concave outline extruded along -Z, came out inside out on the CGAL kernels (signed volume -135.489) because orient_to_bound_a_volume() was applied to the polygonal mesh; #231 was fine. Fixed by the fix/cgal-orient-polygonal-mesh PR."
-    },
-    {
-      "file": "ifcopenshell-files/806--flowTerminal--inverted-normals.ifc",
-      "sha256": "65a176dad0a94b7dda4cf6d54b35af9b99738a3e28968230f978612263a941c8",
-      "size_bytes": 419329,
-      "schema": "IFC2X3",
-      "visibility": "private",
-      "tags": [],
-      "notes": "2026-12-04: toilet_bad.ifc from IfcOpenShell#806: a SurfaceModel placed through an IfcMappedItem whose operator mirrors Y (det -1); every kernel emitted the mirrored vertices with the unmirrored winding (signed volume -0.549 instead of +0.549). Fixed by the fix/geom-mirrored-placement-winding PR. The toilet is an open SurfaceModel by nature, so the info-level open-mesh finding is expected; the detector cannot see the winding fix on an open shell (signed-volume probe does)."
-    },
-    {
-      "file": "ifcopenshell-files/10407--plate--missing-subtraction--augmented.ifc",
-      "sha256": "6cf8677b8f5d86bfee776d9b4e73c8e14af3e3da37af3df7f2e45507a3beaddb",
-      "size_bytes": 5871,
-      "schema": "IFC4",
-      "visibility": "private",
-      "tags": [],
-      "notes": "Issue #10407 MWE (api-generated, see gen_mwe.py in the issue): plates #14/#48 have the hole edge exactly on the end-cut plane, #85 is the 1 mm control. Authored NetVolume per plate. Fixed by aothms on v0.9.0 (1844bdbfc8 restart 3D fallback with all operands + c095d57344 sectors around edge for non-2-manifold edges); with only the first commit both tangent plates lose the hole (+10..11%). v0.9.0 tip 0b7e380254: all three plates within 0.1% of NetVolume (tessellated circle). The tangent plates are correctly pinched along a line at x=45, which the mesh invariant reports as one edge shared by more than two triangles; that warn is the expected topology, not a defect. Renamed --augmented 2026-12-04: carries an IfcOpenShellAccepted NonManifold set on #14/#48 for the pinched edge."
     }
   ]
 }
