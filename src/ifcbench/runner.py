@@ -18,7 +18,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
-from . import config, db
+from . import config, detect, db
 
 REPO = Path(__file__).resolve().parent.parent.parent
 ENVS_DIR = REPO / "envs"
@@ -169,9 +169,9 @@ def _probe_model(run_id, env_label, kernel, num_threads, settings, exclude, incl
                  timeout_s, memory_limit_gb, m, model_id):
     stem = f"run{run_id:04d}__{m['file'].replace('/', '_')}.jsonl"
     jsonl_out = RAW_DIR / stem
-    # A model entry may carry settings of its own, e.g. reorient-shells for a
-    # file whose face sets are wound inconsistently on purpose.
-    settings = {**settings, **(m.get("settings") or {})}
+    # A file name suffix or the model entry may carry settings of their own, e.g.
+    # reorient-shells for a file whose face sets are wound inconsistently on purpose.
+    settings = {**settings, **detect.settings_from_name(m["file"]), **(m.get("settings") or {})}
     exit_info = run_probe(
         env_label, MODELS_DIR / m["file"], kernel, num_threads,
         settings, exclude, include, jsonl_out,

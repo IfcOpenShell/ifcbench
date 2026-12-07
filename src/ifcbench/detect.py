@@ -344,6 +344,17 @@ def tags_from_name(file: str) -> set[str]:
     return tags
 
 
+def settings_from_name(file: str) -> dict:
+    """`418--walls--segfault--reorient-shells.ifc` -> {'reorient-shells': True}.
+
+    The IfcOpenShell/files README marks a file whose face sets are schema-legal but
+    inconsistently wound with `--reorient-shells`; it is converted with that setting on."""
+    name = file.rsplit("/", 1)[-1]
+    name = re.sub(r"\.(ifc_?|ifczip|ifcxml)$", "", name, flags=re.IGNORECASE)
+    parts = {part.lower() for part in name.split("--")[1:]}
+    return {"reorient-shells": True} if "reorient-shells" in parts else {}
+
+
 def evaluate(conn, run_id: int) -> dict:
     """Score findings against file-name tags. Returns per-tag recall rows and
     the per-file table used to print them."""

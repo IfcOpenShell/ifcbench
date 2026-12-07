@@ -260,3 +260,11 @@ class ExitClassificationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_settings_from_name_reads_the_reorient_shells_suffix():
+    from ifcbench.detect import settings_from_name
+
+    assert settings_from_name("ifcopenshell-files/418--walls--segfault--reorient-shells.ifc") == {"reorient-shells": True}
+    assert settings_from_name("ifcopenshell-files/418--walls--segfault.ifc") == {}
+    assert settings_from_name("ifcopenshell-files/8140--covering--missing-subtractions.ifc") == {}
