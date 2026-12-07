@@ -58,6 +58,8 @@ settings:
     num_threads: cpu_count
     timeout: 300
     memory_limit_gb: 24
+    settings:
+      dimensionality: 2   # CURVES_SURFACES_AND_SOLIDS: curve-only bodies count as geometry
 
   - label: opencascade-nosub
     kernel: opencascade
@@ -66,6 +68,7 @@ settings:
     memory_limit_gb: 24
     settings:
       disable-opening-subtractions: true
+      dimensionality: 2
 
   - label: opencascade-sweep
     kernel: opencascade
