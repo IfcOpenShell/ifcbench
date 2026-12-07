@@ -260,6 +260,10 @@ def main():
     element_count = 0
     failure_count = 0
     record_per_element_time = (args.num_threads == 1)
+    # With curves enabled the iterator yields a product's curve representations (an
+    # Axis polyline) as separate shapes besides its body; keep the record with
+    # triangles for a product, and only fall back to a curve-only one.
+    tris_seen: dict[int, int] = {}
 
     if init_ok:
         last_t = time.perf_counter_ns()
@@ -312,6 +316,12 @@ def main():
                     last_t = now
                 else:
                     rec["time_ns"] = None
+                eid = rec["express_id"]
+                if eid in tris_seen and (tris_seen[eid] > 0 or rec["n_tris"] == 0):
+                    if not iterator.next():
+                        break
+                    continue
+                tris_seen[eid] = rec["n_tris"]
                 if rec["error"]:
                     failure_count += 1
                 emit(out_f, rec)
