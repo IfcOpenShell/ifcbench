@@ -79,3 +79,14 @@ envs:
       paths:
         - /tmp/claude-1000/-home-dion-Projects-ios-dm/bc24f672-3c9d-4412-8c81-97366af10ba1/scratchpad/wt-pr/src/ifcopenshell-python
         - /tmp/claude-1000/-home-dion-Projects-ios-dm/bc24f672-3c9d-4412-8c81-97366af10ba1/scratchpad/build-pr/ifcwrap
+
+  # Integration v4 (2026-12-10): wip/claude-detect-fixes-837-v4 in a scratch worktree,
+  # run with LD_LIBRARY_PATH on the patched OCCT 7.8.1 libraries (sweep ring, near-coplanar,
+  # pave filler, UnifySameDomain); see the run notes.
+  - label: ios-integration-v4
+    python: python3.13
+    install:
+      pip: ["numpy", "typing_extensions"]
+      paths:
+        - /tmp/claude-1000/s/627636058549/scratchpad/wt-integration4/src/ifcopenshell-python
+        - /tmp/claude-1000/s/627636058549/scratchpad/wt-integration4/build/ifcwrap

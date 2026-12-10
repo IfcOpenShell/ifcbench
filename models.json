@@ -124260,11 +124260,12 @@
     },
     {
       "file": "ifcopenshell-files/455--wall--infiniteLoop--augmented.ifc",
-      "sha256": "684309f75c09c100b357f8a4d1ddf33c47d8b770b8c2187a77e68813297d6053",
-      "size_bytes": 1663647,
+      "sha256": "54c5af00fe23f120d50cbd92dbe7aca05074f9294748373942b2173de1ad6e90",
+      "size_bytes": 1664092,
       "schema": "IFC2X3",
       "visibility": "private",
-      "tags": []
+      "tags": [],
+      "notes": "2026-12-10: MissingSubtraction accepted on wall #26 (files cd18d17, local): the brep already carries the two window holes, the openings lie inside them."
     },
     {
       "file": "ifcopenshell-files/456--wall--infiniteLoop--augmented.ifc",
