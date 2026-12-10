@@ -124716,17 +124716,17 @@
       "tags": []
     },
     {
-      "file": "ifcopenshell-files/617--wall--missing-subtractions.ifc",
-      "sha256": "99e90ca9e0a1b1168ffa6ff6f086e05f771df9dd982314063b01cd147091635f",
-      "size_bytes": 43240,
+      "file": "ifcopenshell-files/617--wall--missing-subtractions--augmented.ifc",
+      "sha256": "6bda4de710bc8467584f939e5861d907142e7c7af1bf68425b00100ec4cb1b12",
+      "size_bytes": 42387,
       "schema": "IFC2X3",
       "visibility": "private",
       "tags": []
     },
     {
-      "file": "ifcopenshell-files/618--wall--missing-subtractions.ifc",
-      "sha256": "2ce50f9b3fd14b387bb409c37fb47a5d19d38863329a121fc641ecfb570dba8c",
-      "size_bytes": 17206,
+      "file": "ifcopenshell-files/618--wall--missing-subtractions--augmented.ifc",
+      "sha256": "e09f568377aabebdce3d86c045814225cb5c129bdb14743020416f0d8a340225",
+      "size_bytes": 16764,
       "schema": "IFC2X3",
       "visibility": "private",
       "tags": []
@@ -124974,8 +124974,8 @@
     },
     {
       "file": "ifcopenshell-files/710--wall--segfault.ifc",
-      "sha256": "5e413880a924aa557e20ef305ab105628c6c82a9d33e470492d783df695f0c94",
-      "size_bytes": 14895,
+      "sha256": "5a15b1642c78b4157311645a43edfbb7bafabca769a65a793e6667d76b3dabb5",
+      "size_bytes": 14654,
       "schema": "IFC2X3",
       "visibility": "private",
       "tags": []
@@ -125136,14 +125136,6 @@
       "file": "ifcopenshell-files/732--slab--segfault.ifc",
       "sha256": "2f6adb8aaa4d61690641db8e5cb7cd848d78d7542fa35da27f775ea8aa700a77",
       "size_bytes": 792239,
-      "schema": "IFC2X3",
-      "visibility": "private",
-      "tags": []
-    },
-    {
-      "file": "ifcopenshell-files/743--segfault-on-geometry.ifc",
-      "sha256": "89f3478f431a13019e9a221159508642160b8b1b20ebacd024e2275d0a4cc645",
-      "size_bytes": 75522,
       "schema": "IFC2X3",
       "visibility": "private",
       "tags": []
@@ -125344,14 +125336,6 @@
       "tags": []
     },
     {
-      "file": "ifcopenshell-files/Allplan 2017 Test Bauteil-Oberflächen.ifc",
-      "sha256": "ee90839232e405cd5c096bbaa5baf91ae5fb4416f23d561c0dac4e85dd21f476",
-      "size_bytes": 5823431,
-      "schema": "IFC2X3",
-      "visibility": "private",
-      "tags": []
-    },
-    {
       "file": "ifcopenshell-files/IfcCShapeProfileDef.ifc",
       "sha256": "24b91efa107d05f0ca5fcea54561f1b91827ede8f8cbf29d8290421c09fae699",
       "size_bytes": 3615,
@@ -125457,17 +125441,9 @@
       "tags": []
     },
     {
-      "file": "ifcopenshell-files/TestModel_IFC4Add2.ifc",
-      "sha256": "ddfc5c6a8733d4340be0699bf72fbd7d77112c719eb602e5e1dc69e546893093",
-      "size_bytes": 199830,
-      "schema": "IFC4",
-      "visibility": "private",
-      "tags": []
-    },
-    {
       "file": "ifcopenshell-files/WallInstance_IFC4Add2.ifc",
-      "sha256": "67e65d109c5d4f70178719aef1685398637939cfb294f547169ce9c5abfff7a4",
-      "size_bytes": 26476,
+      "sha256": "61b351ed84ee48f07ed9c808766a61c825a727f3e8a6b0aa499e6b7bb4e8245f",
+      "size_bytes": 26841,
       "schema": "IFC4",
       "visibility": "private",
       "tags": []
@@ -125784,6 +125760,30 @@
       "visibility": "public",
       "tags": [],
       "source": "https://cloud.thinkmoult.com/models/ifclite/schependomlaan.ifc"
+    },
+    {
+      "file": "ifcopenshell-files/743--segfault-on-geometry--augmented.ifc",
+      "sha256": "0a4a0a77f490f262fad25c50a65b507c4a7a804de3d1c21c463f52916bdd3751",
+      "size_bytes": 75925,
+      "schema": "IFC2X3",
+      "visibility": "private",
+      "tags": []
+    },
+    {
+      "file": "ifcopenshell-files/509--materialLayerSet--wrong-styles--augmented.ifc",
+      "sha256": "813950c79c6c007683e0a5811bd3a7a487ed61a409e8b9d72b72fef53c27ae41",
+      "size_bytes": 5824274,
+      "schema": "IFC2X3",
+      "visibility": "private",
+      "tags": []
+    },
+    {
+      "file": "ifcopenshell-files/604--polygonalFaceSet--no-geometry--augmented.ifc",
+      "sha256": "0503d25f7d39393959eb5ab5391ea6d4888e5dd254cfb0561a8438dfd9987027",
+      "size_bytes": 200696,
+      "schema": "IFC4",
+      "visibility": "private",
+      "tags": []
     }
   ]
 }
