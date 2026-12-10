@@ -124361,16 +124361,16 @@
     },
     {
       "file": "ifcopenshell-files/474--walls--missing-subtractions--2--augmented.ifc",
-      "sha256": "bdc9b9c16b4d4945293510c2d75e1b3877d33e40beead4952cb1d76e573b89f2",
-      "size_bytes": 72909,
+      "sha256": "95ea31c9a59af9344760ed549e13ed2eeccb460b3008066d2b23b17800e571d0",
+      "size_bytes": 73471,
       "schema": "IFC2X3",
       "visibility": "private",
       "tags": []
     },
     {
       "file": "ifcopenshell-files/478--walls--missing-subtractions--augmented.ifc",
-      "sha256": "393de14c26b4ab9423941d750c1be60ec5b419da43d3f74f4c237f9cc77e7f85",
-      "size_bytes": 593238,
+      "sha256": "dd58238e54af8e0e7029583cd74c72f7b508c85936eb5d91499e0b04279f7e2c",
+      "size_bytes": 593876,
       "schema": "IFC2X3",
       "visibility": "private",
       "tags": []
@@ -124697,11 +124697,15 @@
     },
     {
       "file": "ifcopenshell-files/615--slab--no-geometry--augmented.ifc",
-      "sha256": "d821ed32e25b5bb3df94d5508b815b89f6d3e0d94b1463870514a3b6a5a79457",
-      "size_bytes": 14985,
+      "sha256": "b54164c35a378884078d4e9d7b4d2a4df2b60451b4d11d3494e618f0ff9a96e9",
+      "size_bytes": 15479,
       "schema": "IFC2X3",
       "visibility": "private",
-      "tags": []
+      "tags": [],
+      "settings": {
+        "eliminate-slivers": true
+      },
+      "notes": "2026-12-10: glued sliver solid on the slab's cut, same as 347; runs with eliminate-slivers on (Dion 2026-12-10)."
     },
     {
       "file": "ifcopenshell-files/616--wall--missing-subtractions--augmented.ifc",
