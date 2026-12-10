@@ -124377,8 +124377,8 @@
     },
     {
       "file": "ifcopenshell-files/487.ifc",
-      "sha256": "8b5480f3ce90f1a8f61c415eea973b9b880e8b7be96bc282ab1721ab3e6d95b8",
-      "size_bytes": 232518,
+      "sha256": "70d08dbfc06391cd1ec71ca8233ae0d870331df36c2dfa2420c9ebe1fae10604",
+      "size_bytes": 233089,
       "schema": "IFC2X3",
       "visibility": "private",
       "tags": []
