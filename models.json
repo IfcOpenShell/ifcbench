@@ -123931,7 +123931,11 @@
       "size_bytes": 10876,
       "schema": "IFC2X3",
       "visibility": "private",
-      "tags": []
+      "tags": [],
+      "settings": {
+        "eliminate-slivers": true
+      },
+      "notes": "2026-12-10: the slab's cut leaves three sliver solids glued to the body along edges (OCCT near-coplanar TangTol); #10449 keeps them by default and reports them, this entry runs with eliminate-slivers on (Dion 2026-12-10)."
     },
     {
       "file": "ifcopenshell-files/349--wall--segfault--augmented.ifc",
