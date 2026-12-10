@@ -124108,7 +124108,11 @@
       "size_bytes": 83029,
       "schema": "IFC2X3",
       "visibility": "private",
-      "tags": []
+      "tags": [],
+      "notes": "2026-12-10: the five crescent-shaped IfcBuildingElementParts (#1237 #1279 #1320 #1361 #1402, strips 0.6 mm thin left between a member and its chordal cutter) are exact in the kernel but overshoot their authored volume by 7.9 % when meshed at the default 1e-3 linear deflection (0.000168391 vs 0.000156128 m3; 0.000157040 at 1e-5). This entry runs with a 1e-5 m linear deflection so the mesh volume reflects the shape, not the tessellation.",
+      "settings": {
+        "mesher-linear-deflection": 1e-05
+      }
     },
     {
       "file": "ifcopenshell-files/418--walls--segfault--reorient-shells.ifc",
