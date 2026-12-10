@@ -125450,8 +125450,8 @@
     },
     {
       "file": "ifcopenshell-files/acad2010_objects.ifc",
-      "sha256": "f45f084d686fb3686b66a99e43dad93479bb9be0afce5955cd0e7bc4a0a7ad9a",
-      "size_bytes": 802620,
+      "sha256": "3b3a73bcdebb9a362314a37bca7d2f93f4a3f40fe4f6c0981041c194727e423f",
+      "size_bytes": 803572,
       "schema": "IFC2X3",
       "visibility": "private",
       "tags": []
@@ -125658,8 +125658,8 @@
     },
     {
       "file": "ifcopenshell-files/nested_mapped_item.ifc",
-      "sha256": "68437da43935b310f8cdfc1a7e5b99ce0750c08e93c68128aa53d402c79a4edf",
-      "size_bytes": 803217,
+      "sha256": "f78901c04a738011a0ccdf46d94d32bdb52278e0f64b3b19c687d6c07b341af2",
+      "size_bytes": 804261,
       "schema": "IFC2X3",
       "visibility": "private",
       "tags": []
@@ -125722,24 +125722,24 @@
     },
     {
       "file": "ifcopenshell-files/tesselated_faceset.ifc",
-      "sha256": "60c4b1e965093bbca4f20cbf5566267820b820712c86f20424aa34fd4417c5ec",
-      "size_bytes": 142340,
+      "sha256": "0fd183da3b7fb970d092ce8b946c94d38498f98d92682d19c4733da93a47fd6e",
+      "size_bytes": 142732,
       "schema": "IFC4",
       "visibility": "private",
       "tags": []
     },
     {
       "file": "ifcopenshell-files/tests/AC20-Institute-Var-2_227944.ifc",
-      "sha256": "05efeb914193b82df0cee9f7a1c0cc5fe82cb3cc60cd4d10f9d478ab768b6f6c",
-      "size_bytes": 131007,
+      "sha256": "9caa5859a9fed3c97e4af1e012e794b0985df326058eb57302bf0ace16b6ae77",
+      "size_bytes": 131298,
       "schema": "IFC4",
       "visibility": "private",
       "tags": []
     },
     {
       "file": "ifcopenshell-files/tests/ISSUE_005_haus_60012.ifc",
-      "sha256": "0c9a21e14f7551f850f799c483381036ce723cc3874538cf088eacf5d501919e",
-      "size_bytes": 56974,
+      "sha256": "cc37ae60153434bddf2f6b2dc646106d2cc1424ee826eaf37017a0cba03f2a77",
+      "size_bytes": 57351,
       "schema": "IFC4",
       "visibility": "private",
       "tags": []

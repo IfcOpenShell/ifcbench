@@ -123,13 +123,22 @@ def accepts_errors(file: str) -> bool:
     return "accept-errors" in file.rsplit("/", 1)[-1].lower()
 
 
+def expects_open_failure(file: str) -> bool:
+    """`invalid.ifc`, `invalid.ifcxml`: parser test files that exist to fail to open."""
+    return file.rsplit("/", 1)[-1].split(".", 1)[0].lower() == "invalid"
+
+
 def file_status(file: str, sets: list[set[str]], live_findings: list[dict]) -> str:
     """classify_row(), except that an accept-errors file counts as resolved unless
-    the newest run crashed on it."""
+    the newest run crashed on it, and a file that exists to fail to open counts as
+    resolved when failing to open is all that happened."""
     status = detect.classify_row(sets)
     if status == "clean":
         return "resolved"
     if accepts_errors(file) and not any(f["detector"] == "crash" for f in live_findings):
+        return "resolved"
+    if expects_open_failure(file) and live_findings and all(
+            f["detector"] == "crash" and "stage=open_ifc" in (f.get("detail") or "") for f in live_findings):
         return "resolved"
     return status
 
