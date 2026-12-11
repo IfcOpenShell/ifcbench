@@ -125767,7 +125767,8 @@
       "size_bytes": 75925,
       "schema": "IFC2X3",
       "visibility": "private",
-      "tags": []
+      "tags": [],
+      "issue": 744
     },
     {
       "file": "ifcopenshell-files/509--materialLayerSet--wrong-styles--augmented.ifc",

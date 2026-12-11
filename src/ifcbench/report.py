@@ -247,9 +247,10 @@ def build(conn, run_ids: list[int], issues_path: Path | None = None,
         n_findings = len(findings)
         status = file_status(file, sets, findings)
         findings = findings[:max_findings_per_file]
-        number = issue_number(file)
-        issue = issues.get(str(number)) if number else None
         meta = manifest.get(file, {})
+        # a manifest entry may name the issue when the file name's number is not it (743 is PR #743; the thread is #744)
+        number = meta.get("issue") or issue_number(file)
+        issue = issues.get(str(number)) if number else None
         files.append({
             **entry,
             "meta": {k: meta.get(k) for k in ("source", "license", "notes") if meta.get(k)},
