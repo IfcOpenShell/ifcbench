@@ -124441,8 +124441,8 @@
     },
     {
       "file": "ifcopenshell-files/533--escalator--segfault--augmented.ifc",
-      "sha256": "e8b519c503a23087b404e53f78e1ab66f809dc44b707e397914126c2ea37de8e",
-      "size_bytes": 518275,
+      "sha256": "54025efa88d68ab4c73fa03cc8591312b8a209e5cc9a2003901ba8218af25f79",
+      "size_bytes": 518846,
       "schema": "IFC2X3",
       "visibility": "private",
       "tags": []
@@ -124529,8 +124529,8 @@
     },
     {
       "file": "ifcopenshell-files/576--buildingElementProxy--wrong-geometry--augmented.ifc",
-      "sha256": "0bab45d57a39e43ba830af36a0807cff3ac43be86986b505812734f87d2658e4",
-      "size_bytes": 146571,
+      "sha256": "5291ed6fd1bd9a136ea666fdc1afe333981977992547e848a26b830078ac6e81",
+      "size_bytes": 147202,
       "schema": "IFC4",
       "visibility": "private",
       "tags": []
@@ -125772,16 +125772,16 @@
     },
     {
       "file": "ifcopenshell-files/509--materialLayerSet--wrong-styles--augmented.ifc",
-      "sha256": "813950c79c6c007683e0a5811bd3a7a487ed61a409e8b9d72b72fef53c27ae41",
-      "size_bytes": 5824274,
+      "sha256": "41f4cb6a3081d6ec76a8aa131dc6a99ea60ed111a0e438995ebcc486527d7250",
+      "size_bytes": 5558220,
       "schema": "IFC2X3",
       "visibility": "private",
       "tags": []
     },
     {
       "file": "ifcopenshell-files/604--polygonalFaceSet--no-geometry--augmented.ifc",
-      "sha256": "0503d25f7d39393959eb5ab5391ea6d4888e5dd254cfb0561a8438dfd9987027",
-      "size_bytes": 200696,
+      "sha256": "a60e1dec248d62f0326a728d2b30fd9473746625997733568dd2f495120cdf8f",
+      "size_bytes": 194664,
       "schema": "IFC4",
       "visibility": "private",
       "tags": []
